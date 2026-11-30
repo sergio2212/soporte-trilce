@@ -268,6 +268,7 @@ class TicketNuevo(BaseModel):
     correo: Optional[str] = Field(default=None, max_length=200)
     nombre: Optional[str] = Field(default=None, max_length=60)      # solo la primera vez
     apellido: Optional[str] = Field(default=None, max_length=60)
+    clave_idempotencia: Optional[str] = Field(default=None, max_length=64)
 
 
 REGEX_CORREO = re.compile(r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$")
@@ -506,6 +507,21 @@ def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
     return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
 
 
+_idempotencia_lista = False
+
+
+def _asegurar_idempotencia_tickets(cur):
+    global _idempotencia_lista
+    if _idempotencia_lista:
+        return
+    cur.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS clave_idempotencia TEXT")
+    cur.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_idempotencia "
+        "ON tickets (docente_id, clave_idempotencia) WHERE clave_idempotencia IS NOT NULL"
+    )
+    _idempotencia_lista = True
+
+
 @app.post("/tickets", status_code=201)
 def crear_ticket(
     datos: TicketNuevo,
@@ -518,8 +534,27 @@ def crear_ticket(
         raise HTTPException(status_code=400, detail="Elige un aula válida (101 al 606)")
     piso = aula[0]                       # el primer número del aula es el piso
     en_clase = True if datos.en_clase is None else bool(datos.en_clase)
+    clave_idem = (datos.clave_idempotencia or "").strip() or None
     with conexion() as conn, conn.cursor() as cur:
+        _asegurar_idempotencia_tickets(cur)
         docente = autenticar_docente(cur, cred)
+        if clave_idem:
+            cur.execute(
+                """
+                SELECT t.id, t.estado, t.prioridad, t.token_seguimiento, t.creado_en,
+                       s.nombre AS sede, t.aula_reportada AS aula, t.piso_reportado AS piso,
+                       te.nombre AS equipo, f.descripcion AS falla, t.descripcion
+                FROM tickets t
+                JOIN sedes s ON s.id = t.sede_id
+                JOIN tipos_falla f ON f.id = t.tipo_falla_id
+                JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
+                WHERE t.docente_id = %s AND t.clave_idempotencia = %s
+                """,
+                (docente["id"], clave_idem),
+            )
+            existente = cur.fetchone()
+            if existente:
+                return existente
         if not (docente["nombre"] or "").strip() and (datos.nombre or datos.apellido):
             nom, ape = validar_nombres(datos.nombre or "", datos.apellido or "")
             cur.execute(
@@ -572,9 +607,9 @@ def crear_ticket(
             INSERT INTO tickets (sede_id, equipo_id, tipo_falla_id, descripcion,
                                  en_clase, contacto_docente, prioridad, token_seguimiento,
                                  plazo_atencion, aula_reportada, piso_reportado, tipo_equipo_id,
-                                 docente_id)
+                                 docente_id, clave_idempotencia)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s,
-                    now() + make_interval(mins => %s), %s, %s, %s, %s)
+                    now() + make_interval(mins => %s), %s, %s, %s, %s, %s)
             RETURNING id, estado, prioridad, token_seguimiento, creado_en
             """,
             (
@@ -591,6 +626,7 @@ def crear_ticket(
                 piso,
                 falla["tipo_equipo_id"],
                 docente["id"],
+                clave_idem,
             ),
         )
         ticket = cur.fetchone()
