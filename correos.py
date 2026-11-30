@@ -148,8 +148,42 @@ def armar_correo(t: dict, url_docente: str):
     return asunto, cuerpo, plano
 
 
+def armar_correo_codigo(codigo: str, nombre: str = ""):
+    """Arma el correo con el código OTP de un solo uso para el docente."""
+    e = html.escape
+    saludo = f'<p style="margin:0 0 8px;font-size:14px;color:{TEXTO_SUAVE}">Hola, {e(nombre)}</p>' if nombre else ""
+    asunto = f"Tu código de verificación: {codigo} · Soporte Trilce"
+    cuerpo = f"""<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(asunto)}</title></head>
+<body style="margin:0;padding:0;background:#F4F5F7;font-family:Arial,Helvetica,sans-serif;color:{TEXTO}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F5F7"><tr><td align="center" style="padding:16px 8px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#FFFFFF;border-radius:12px;overflow:hidden">
+  <tr><td style="background:#FFFFFF;border-top:5px solid {NARANJA};padding:18px 24px">
+    <span style="display:inline-block;background:{NARANJA};color:#FFFFFF;font-weight:700;font-size:20px;width:38px;height:38px;line-height:38px;text-align:center;border-radius:8px">T</span>
+    <span style="font-size:17px;font-weight:700;color:{TEXTO};vertical-align:middle;margin-left:8px">Soporte Trilce</span>
+  </td></tr>
+  <tr><td style="padding:12px 24px 24px">
+    {saludo}
+    <h1 style="margin:0 0 8px;font-size:22px;color:{TEXTO}">Tu código de acceso</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:21px;color:{TEXTO_SUAVE}">Ingresa este código de un solo uso para continuar. Vence en 10 minutos.</p>
+    <div style="background:{NARANJA_SUAVE};border-radius:10px;padding:16px;text-align:center;font-size:30px;font-weight:800;letter-spacing:6px;color:{NARANJA}">{e(codigo)}</div>
+    <p style="margin:16px 0 0;font-size:12px;color:{TEXTO_SUAVE}">Si no solicitaste este código, puedes ignorar este mensaje.</p>
+  </td></tr>
+</table></td></tr></table></body></html>"""
+    plano = f"Tu código de acceso a Soporte Trilce es: {codigo}\nVence en 10 minutos. Si no lo solicitaste, ignora este mensaje."
+    return asunto, cuerpo, plano
+
+
 def enviar(destino: str, asunto: str, html_cuerpo: str, texto: str) -> bool:
-    """Envía por Brevo. Nunca lanza error: un correo caído no debe romper el ticket."""
+    """Envía por Brevo o simula localmente si CORREO_SIMULADO=1. Nunca lanza error."""
+    if os.environ.get("CORREO_SIMULADO") == "1":
+        try:
+            with open("local_correos.log", "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"para": destino, "asunto": asunto, "texto": texto}, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+        return True
     clave = os.environ.get("BREVO_API_KEY")
     remitente = os.environ.get("CORREO_REMITENTE")
     if not clave or not remitente:

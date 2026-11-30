@@ -53,6 +53,13 @@ def crear_token(usuario_id: int, secreto: str, duracion_s: int = DURACION_SESION
     return f"{cuerpo}.{_firmar(cuerpo, secreto)}"
 
 
+def crear_token_docente(docente_id: int, secreto: str, duracion_s: int = DURACION_SESION_S) -> str:
+    """Crea un token firmado exclusivo para docentes autenticados por código."""
+    datos = {"did": docente_id, "rol": "docente", "exp": int(time.time()) + duracion_s}
+    cuerpo = _b64(json.dumps(datos, separators=(",", ":")).encode("utf-8"))
+    return f"{cuerpo}.{_firmar(cuerpo, secreto)}"
+
+
 def leer_token(token: str, secreto: str):
     """Devuelve los datos del token si es válido y no venció; si no, None."""
     try:
@@ -65,3 +72,11 @@ def leer_token(token: str, secreto: str):
         return datos
     except (ValueError, TypeError, KeyError, AttributeError):
         return None
+
+
+def leer_token_docente(token: str, secreto: str):
+    """Devuelve los datos del token solo si corresponde a un docente autenticado."""
+    datos = leer_token(token, secreto)
+    if not datos or datos.get("rol") != "docente" or "did" not in datos:
+        return None
+    return datos

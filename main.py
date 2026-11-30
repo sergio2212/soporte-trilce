@@ -3,6 +3,7 @@
 Incluye: reporte del docente por QR, login con roles (técnico / administrador),
 gestión de tickets para soporte, historial, indicadores y administración de usuarios.
 """
+import hashlib
 import hmac
 import os
 import re
@@ -131,7 +132,7 @@ def autenticar(cur, cred: Optional[HTTPAuthorizationCredentials], roles=ROLES_SO
     if cred is None:
         raise HTTPException(status_code=401, detail="Inicia sesión para continuar")
     datos = seguridad.leer_token(cred.credentials, secreto())
-    if not datos:
+    if not datos or datos.get("rol") == "docente" or "uid" not in datos:
         raise HTTPException(status_code=401, detail="Sesión inválida o vencida")
     cur.execute(
         """
@@ -147,6 +148,20 @@ def autenticar(cur, cred: Optional[HTTPAuthorizationCredentials], roles=ROLES_SO
     if roles is not None and usuario["rol"] not in roles:
         raise HTTPException(status_code=403, detail="Tu usuario no tiene acceso a esta sección")
     return usuario
+
+
+def autenticar_docente(cur, cred: Optional[HTTPAuthorizationCredentials]):
+    """Valida el token Bearer de un docente autenticado por código de un solo uso."""
+    if cred is None:
+        raise HTTPException(status_code=401, detail="Inicia sesión con tu código de verificación para continuar")
+    datos = seguridad.leer_token_docente(cred.credentials, secreto())
+    if not datos:
+        raise HTTPException(status_code=401, detail="Tu sesión venció o no es válida. Inicia sesión nuevamente")
+    cur.execute("SELECT id, correo, nombre, apellido FROM docentes WHERE id = %s", (datos["did"],))
+    docente = cur.fetchone()
+    if not docente:
+        raise HTTPException(status_code=401, detail="Sesión de docente no válida")
+    return docente
 
 
 def exigir_admin(usuario):
@@ -249,7 +264,7 @@ class TicketNuevo(BaseModel):
     piso: Optional[str] = Field(default=None, max_length=20)      # se deduce del aula (505 = piso 5)
     en_clase: Optional[bool] = None
     descripcion: Optional[str] = Field(default=None, max_length=300)
-    correo: str = Field(min_length=5, max_length=200)
+    correo: Optional[str] = Field(default=None, max_length=200)
     nombre: Optional[str] = Field(default=None, max_length=60)      # solo la primera vez
     apellido: Optional[str] = Field(default=None, max_length=60)
 
@@ -346,18 +361,122 @@ def identificar_docente(cur, correo: str, nombre: Optional[str], apellido: Optio
     return cur.fetchone()
 
 
+OTP_EXPIRA_MIN = 10
+OTP_MAX_INTENTOS = 5
+MENSAJE_NEUTRO_OTP = "Si tu correo es válido y está habilitado, enviamos un código de verificación de 6 dígitos. Revisa tu bandeja."
+
+
+def _hash_codigo(correo: str, codigo: str) -> str:
+    return hashlib.sha256(f"{correo}:{codigo}:{secreto()}".encode("utf-8")).hexdigest()
+
+
+def _emitir_codigo_docente(cur, correo: str, nombre: str = "") -> str:
+    """Invalida códigos previos, crea un código de 6 dígitos con vencimiento y retorna el código."""
+    cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE correo = %s AND NOT usado", (correo,))
+    codigo = f"{secrets.randbelow(1_000_000):06d}"
+    cur.execute(
+        """
+        INSERT INTO docente_codigos (correo, codigo_hash, expira_en)
+        VALUES (%s, %s, now() + make_interval(mins => %s))
+        """,
+        (correo, _hash_codigo(correo, codigo), OTP_EXPIRA_MIN),
+    )
+    return codigo
+
+
+def _enviar_correo_codigo(correo: str, codigo: str, nombre: str = ""):
+    try:
+        asunto, html_cuerpo, texto = correos.armar_correo_codigo(codigo, nombre)
+        correos.enviar(correo, asunto, html_cuerpo, texto)
+    except Exception as ex:  # noqa: BLE001
+        print("Error enviando código OTP:", repr(ex))
+
+
 class DocenteVerificar(BaseModel):
     correo: str = Field(min_length=5, max_length=200)
 
 
+class DocenteCodigoVerificar(BaseModel):
+    correo: str = Field(min_length=5, max_length=200)
+    codigo: str = Field(min_length=6, max_length=6)
+
+
 @app.post("/docentes/verificar")
 def docente_verificar(datos: DocenteVerificar):
-    """Paso 1: ¿hay que pedirle los nombres? Nunca devuelve nombres ni apellidos."""
+    """Respuesta neutra para no revelar si un correo está registrado (O-05)."""
+    normalizar_correo(datos.correo)
+    return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
+
+
+@app.post("/docentes/solicitar-codigo")
+def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
+    """Envía un código OTP de un solo uso si el correo existe. Respuesta siempre neutra (O-05)."""
     correo = normalizar_correo(datos.correo)
+    codigo_a_enviar = None
+    nombre = ""
     with conexion() as conn, conn.cursor() as cur:
-        cur.execute("SELECT nombre FROM docentes WHERE correo = %s", (correo,))
+        cur.execute("SELECT id, nombre FROM docentes WHERE correo = %s", (correo,))
         d = cur.fetchone()
-    return {"existe": bool(d), "pide_nombre": (not d) or not (d["nombre"] or "").strip()}
+        if d:
+            nombre = (d["nombre"] or "").strip()
+            codigo_a_enviar = _emitir_codigo_docente(cur, correo, nombre)
+    if codigo_a_enviar:
+        tareas.add_task(_enviar_correo_codigo, correo, codigo_a_enviar, nombre)
+    return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
+
+
+@app.post("/docentes/verificar-codigo")
+def docente_verificar_codigo(datos: DocenteCodigoVerificar):
+    """Valida el código OTP (vencimiento, límite de intentos y un solo uso) y entrega sesión."""
+    correo = normalizar_correo(datos.correo)
+    codigo = datos.codigo.strip()
+    if not codigo.isdigit() or len(codigo) != 6:
+        raise HTTPException(status_code=400, detail="Ingresa el código numérico de 6 dígitos.")
+    with conexion() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, codigo_hash, intentos, (expira_en < now()) AS vencido
+            FROM docente_codigos
+            WHERE correo = %s AND NOT usado
+            ORDER BY creado_en DESC
+            LIMIT 1
+            FOR UPDATE
+            """,
+            (correo,),
+        )
+        reg = cur.fetchone()
+        if not reg or reg["vencido"]:
+            if reg and reg["vencido"]:
+                cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
+            raise HTTPException(status_code=401, detail="Código inválido o vencido. Solicita uno nuevo.")
+        if reg["intentos"] >= OTP_MAX_INTENTOS:
+            cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
+            raise HTTPException(status_code=429, detail="Superaste el límite de intentos. Solicita un nuevo código.")
+        if not hmac.compare_digest(_hash_codigo(correo, codigo), reg["codigo_hash"]):
+            nuevos = reg["intentos"] + 1
+            cur.execute(
+                "UPDATE docente_codigos SET intentos = %s, usado = %s WHERE id = %s",
+                (nuevos, nuevos >= OTP_MAX_INTENTOS, reg["id"]),
+            )
+            restantes = OTP_MAX_INTENTOS - nuevos
+            msg = "Código incorrecto." + (f" Te quedan {restantes} intentos." if restantes > 0 else " Superaste el límite de intentos; solicita un nuevo código.")
+            raise HTTPException(status_code=401, detail=msg)
+        cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
+        cur.execute("SELECT id, correo, nombre, apellido FROM docentes WHERE correo = %s", (correo,))
+        docente = cur.fetchone()
+        if not docente:
+            raise HTTPException(status_code=401, detail="Código inválido o vencido.")
+    token = seguridad.crear_token_docente(docente["id"], secreto())
+    return {
+        "token": token,
+        "docente": {
+            "id": docente["id"],
+            "correo": docente["correo"],
+            "nombre": docente["nombre"],
+            "apellido": docente["apellido"],
+            "tiene_nombre": bool((docente["nombre"] or "").strip()),
+        },
+    }
 
 
 class DocenteRegistro(BaseModel):
@@ -367,30 +486,48 @@ class DocenteRegistro(BaseModel):
 
 
 @app.post("/docentes/registrar", status_code=201)
-def docente_registrar(datos: DocenteRegistro):
-    """Registro: nombres, apellidos y correo Gmail. Sin contraseña. No devuelve datos del docente."""
+def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
+    """Registra (si es nuevo) y envía código OTP de verificación. Respuesta neutra para evitar enumeración (O-05)."""
     correo = normalizar_correo(datos.correo)
     nombre = " ".join(datos.nombre.split())
     apellido = " ".join(datos.apellido.split())
     nombre, apellido = validar_nombres(nombre, apellido)
     with conexion() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id FROM docentes WHERE correo = %s", (correo,))
-        if cur.fetchone():
-            raise HTTPException(status_code=409, detail="Este correo ya ha sido registrado")
-        cur.execute("INSERT INTO docentes (correo, nombre, apellido) VALUES (%s, %s, %s)", (correo, nombre, apellido))
-    return {"ok": True}
+        cur.execute("SELECT id, nombre FROM docentes WHERE correo = %s", (correo,))
+        existente = cur.fetchone()
+        if not existente:
+            cur.execute("INSERT INTO docentes (correo, nombre, apellido) VALUES (%s, %s, %s)", (correo, nombre, apellido))
+            nombre_para_correo = nombre
+        else:
+            nombre_para_correo = (existente["nombre"] or "").strip() or nombre
+        codigo = _emitir_codigo_docente(cur, correo, nombre_para_correo)
+    tareas.add_task(_enviar_correo_codigo, correo, codigo, nombre_para_correo)
+    return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
 
 
 @app.post("/tickets", status_code=201)
-def crear_ticket(datos: TicketNuevo, tareas: BackgroundTasks):
-    """El docente presiona 'Registrar problema'. Se identifica por su correo Gmail."""
+def crear_ticket(
+    datos: TicketNuevo,
+    tareas: BackgroundTasks,
+    cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+):
+    """El docente autenticado presiona 'Registrar problema'."""
     aula = datos.aula.strip()
     if not REGEX_AULA.match(aula):
         raise HTTPException(status_code=400, detail="Elige un aula válida (101 al 606)")
     piso = aula[0]                       # el primer número del aula es el piso
     en_clase = True if datos.en_clase is None else bool(datos.en_clase)
     with conexion() as conn, conn.cursor() as cur:
-        docente = identificar_docente(cur, datos.correo, datos.nombre, datos.apellido)
+        docente = autenticar_docente(cur, cred)
+        if not (docente["nombre"] or "").strip() and (datos.nombre or datos.apellido):
+            nom, ape = validar_nombres(datos.nombre or "", datos.apellido or "")
+            cur.execute(
+                "UPDATE docentes SET nombre = %s, apellido = %s WHERE id = %s RETURNING id, correo, nombre, apellido",
+                (nom, ape, docente["id"]),
+            )
+            docente = cur.fetchone()
+        elif not (docente["nombre"] or "").strip():
+            raise HTTPException(status_code=422, detail="Ingresa tus nombres y apellidos.")
         if datos.token_qr:
             cur.execute(
                 "SELECT id, sede_id FROM equipos WHERE token_qr = %s AND activo",

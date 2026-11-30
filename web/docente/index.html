@@ -186,9 +186,15 @@
   .reporte-cab { margin: 0 0 12px; }
   .reporte-cab b { display: block; font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
   .reporte-cab span { color: var(--muted); font-size: .9rem; }
-  .barra-sesion { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+  .barra-sesion { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
   .barra-sesion h2 { margin: 0; font-size: 1.2rem; }
   .barra-sesion small { color: var(--muted); display: block; font-weight: 600; font-size: .85rem; }
+  .sesion-acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .check-linea { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: .92rem; font-weight: 600; cursor: pointer; min-height: 40px; }
+  .check-linea input { width: 18px; height: 18px; accent-color: var(--brand); cursor: pointer; }
+  .codigo-input { width: 100%; font: inherit; font-size: 1.5rem; font-weight: 800; letter-spacing: .35em; text-align: center; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .codigo-input:focus { outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent); border-color: var(--brand); }
+  .link-alterno { margin-top: 14px; text-align: center; font-size: .9rem; color: var(--muted); }
   .acciones-fila { display: grid; gap: 10px; margin-top: 4px; }
   button.enlace { background: none; border: 0; padding: 0; color: var(--brand-dark); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
   .nota-final { background: var(--brand-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 14px 0; font-weight: 600; }
@@ -350,6 +356,7 @@
   html[data-theme="dark"] button.secundario { background: transparent; border-color: rgba(255,255,255,.28); color: #fff; }
   html[data-theme="dark"] button.secundario:hover { background: rgba(255,255,255,.08); }
   html[data-theme="dark"] button.enlace { color: #9ED0DA; }
+  html[data-theme="dark"] .codigo-input { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #fff; }
   html[data-theme="dark"] .barra-sesion { background: rgba(130,184,194,.10); border: 1px solid rgba(130,184,194,.22); }
   html[data-theme="dark"] .barra-sesion small { color: #9ED0DA; }
   html[data-theme="dark"] .barra-sesion b { color: #fff; }
@@ -506,7 +513,7 @@
     <p class="aviso" style="margin:0 0 16px">Para reportar un problema, primero identifícate.</p>
     <button id="i-registro" class="principal" type="button">Registrarme</button>
     <button id="i-login" class="secundario espacio-sup" type="button">Iniciar sesión</button>
-    <p class="aviso" style="margin:14px 0 0">¿Primera vez? Regístrate. ¿Ya tienes cuenta? Inicia sesión solo con tu correo.</p>
+    <p class="aviso" style="margin:14px 0 0">¿Primera vez? Regístrate. ¿Ya tienes cuenta? Inicia sesión con tu correo y un código de verificación.</p>
   </section>
 
   <!-- Registro: nombres, apellidos y correo -->
@@ -528,6 +535,7 @@
       <p id="g-correo-aviso" class="error-campo oculto" role="alert"></p>
       <p id="g-error" class="error oculto" role="alert"></p>
       <button id="g-boton" class="principal espacio-sup" type="submit">Crear cuenta</button>
+      <p class="link-alterno">¿Ya tienes cuenta? <button id="g-ir-login" class="enlace" type="button">Iniciar sesión</button></p>
     </form>
   </section>
 
@@ -536,12 +544,29 @@
     <form id="form-correo" class="bloque" novalidate autocomplete="on">
       <button id="c-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
       <h2>Iniciar sesión</h2>
-      <p class="aviso" style="margin:0 0 14px">Escribe tu correo. Así te avisamos por correo cómo va tu reporte.</p>
+      <p class="aviso" style="margin:0 0 14px">Escribe tu correo. Te enviaremos un código de un solo uso para verificar tu identidad.</p>
       <label class="campo" for="c-usuario">Correo <span class="req" aria-hidden="true">*</span></label>
       <input id="c-usuario" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" required aria-required="true" aria-invalid="false" aria-describedby="c-correo-aviso">
       <p id="c-correo-aviso" class="error-campo oculto" role="alert"></p>
       <p id="c-error" class="error oculto" role="alert"></p>
-      <button id="c-boton" class="principal espacio-sup" type="submit">Iniciar sesión</button>
+      <button id="c-boton" class="principal espacio-sup" type="submit">Enviar código</button>
+      <p class="link-alterno">¿Primera vez? <button id="c-ir-registro" class="enlace" type="button">Registrarme</button></p>
+    </form>
+  </section>
+
+  <!-- Verificación OTP -->
+  <section id="codigo-paso" class="oculto">
+    <form id="form-codigo" class="bloque" novalidate autocomplete="one-time-code">
+      <button id="k-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
+      <h2>Verifica tu correo</h2>
+      <p id="k-aviso" class="aviso" style="margin:0 0 14px"></p>
+      <label class="campo" for="k-codigo">Código de 6 dígitos <span class="req" aria-hidden="true">*</span></label>
+      <input id="k-codigo" class="codigo-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="000000" required aria-required="true" aria-invalid="false" aria-describedby="k-codigo-error">
+      <p id="k-codigo-error" class="error-campo oculto" role="alert"></p>
+      <label class="check-linea"><input id="k-recordarme" type="checkbox"><span>Recordarme en este navegador</span></label>
+      <p id="k-error" class="error oculto" role="alert"></p>
+      <button id="k-boton" class="principal espacio-sup" type="submit">Verificar e ingresar</button>
+      <p class="link-alterno">¿No recibiste el código? <button id="k-reenviar" class="enlace" type="button">Reenviar código</button> · <button id="k-cambiar" class="enlace" type="button">Usar otro correo</button></p>
     </form>
   </section>
 
@@ -549,7 +574,10 @@
   <form id="formulario" class="oculto" novalidate autocomplete="off">
     <div class="barra-sesion">
       <div><small>Reportando como</small><b id="bd-correo"></b></div>
-      <button id="bd-salir" class="enlace" type="button">← Cambiar correo</button>
+      <div class="sesion-acciones">
+        <button id="bd-salir" class="enlace" type="button">Cambiar correo</button>
+        <button id="bd-cerrar" class="enlace" type="button">Cerrar sesión</button>
+      </div>
     </div>
     <section id="bloque-nombre" class="bloque oculto">
       <h2>Primera vez: ¿cómo te llamas?</h2>
@@ -644,22 +672,37 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const tokenQR = params.get("t");      // ?t=...  (viene en el QR)
 
-const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "formulario", "enviado"];
+const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado"];
 function mostrar(id) {
   for (const s of PANTALLAS) $(s).classList.toggle("oculto", s !== id);
+  if (id !== "formulario") $("barra-envio").classList.add("oculto");
 }
 function fallo(texto) { $("msg-error").textContent = texto; mostrar("error"); }
+
+let controladoresActivos = new Set();
+function cancelarConsultasActivas() {
+  for (const c of controladoresActivos) { try { c.abort(); } catch (_) {} }
+  controladoresActivos.clear();
+  if (typeof temporizadorEstado !== "undefined") clearInterval(temporizadorEstado);
+}
 
 // Llamada a la API con reintentos: el servidor gratuito puede tardar ~1 min en despertar.
 async function llamar(ruta, opciones = {}, intentos = 4) {
   let ultimo;
   for (let i = 0; i < intentos; i++) {
+    const ctrl = new AbortController();
+    controladoresActivos.add(ctrl);
     try {
-      const r = await fetch(API + ruta, { cache: "no-store", ...opciones });
-      if ([400, 401, 404, 409, 422].includes(r.status)) return r;
+      const r = await fetch(API + ruta, { cache: "no-store", ...opciones, signal: ctrl.signal });
+      if ([400, 401, 404, 409, 422, 429].includes(r.status)) return r;
       if (r.ok) return r;
       ultimo = new Error("HTTP " + r.status);
-    } catch (e) { ultimo = e; }
+    } catch (e) {
+      if (e && e.name === "AbortError") throw e;
+      ultimo = e;
+    } finally {
+      controladoresActivos.delete(ctrl);
+    }
     if (i === 0) $("msg-cargando").textContent = "Despertando el sistema, puede tardar hasta 1 minuto…";
     await new Promise((res) => setTimeout(res, 8000));
   }
@@ -726,28 +769,72 @@ const ICONOS = {
 const ICONO_OTRO = SVG('<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>');
 
 // ------------------------------------------------------------
-// Sesión del docente (se recuerda en este navegador)
+// Sesión del docente (protegida por token OTP)
 // ------------------------------------------------------------
-// El docente se identifica por su correo; se recuerda en este celular para no pedirlo otra vez
 let identidad = null;
 function leerIdentidad() {
-  if (identidad) return identidad;
+  if (identidad && identidad.token) return identidad;
   try {
-    const c = localStorage.getItem("docente_correo");
-    if (c) return { correo: c, listo: localStorage.getItem("docente_listo") === "1" || !!localStorage.getItem("docente_nombre") };
+    const sTok = sessionStorage.getItem("docente_token");
+    const sCor = sessionStorage.getItem("docente_correo");
+    if (sTok && sCor) {
+      identidad = { correo: sCor, listo: sessionStorage.getItem("docente_listo") === "1", token: sTok };
+      return identidad;
+    }
+    const lTok = localStorage.getItem("docente_token");
+    const lCor = localStorage.getItem("docente_correo");
+    if (lTok && lCor) {
+      identidad = { correo: lCor, listo: localStorage.getItem("docente_listo") === "1", token: lTok };
+      sessionStorage.setItem("docente_sesion", "1");
+      sessionStorage.setItem("docente_token", lTok);
+      sessionStorage.setItem("docente_correo", lCor);
+      sessionStorage.setItem("docente_listo", identidad.listo ? "1" : "0");
+      return identidad;
+    }
   } catch (_) {}
   return null;
 }
-// Sesión de esta pestaña: al abrir la página siempre se empieza por Registrarme / Iniciar sesión
-function haySesion() { try { return sessionStorage.getItem("docente_sesion") === "1"; } catch (_) { return false; } }
-function guardarIdentidad(correo, listo) {
-  identidad = correo ? { correo, listo } : null;
+function haySesion() {
+  const id = leerIdentidad();
+  return !!(id && id.token);
+}
+function guardarIdentidad(correo, listo, token, recordar = false) {
+  const tok = token || (identidad && identidad.token) || "";
+  identidad = correo && tok ? { correo, listo: !!listo, token: tok } : null;
   try {
-    if (correo) sessionStorage.setItem("docente_sesion", "1"); else sessionStorage.removeItem("docente_sesion");
-    ["docente_token", "docente_nombre", "docente_visto"].forEach((k) => localStorage.removeItem(k));
-    if (correo) { localStorage.setItem("docente_correo", correo); localStorage.setItem("docente_listo", listo ? "1" : "0"); }
-    else { localStorage.removeItem("docente_correo"); localStorage.removeItem("docente_listo"); }
+    if (identidad) {
+      sessionStorage.setItem("docente_sesion", "1");
+      sessionStorage.setItem("docente_correo", correo);
+      sessionStorage.setItem("docente_listo", listo ? "1" : "0");
+      sessionStorage.setItem("docente_token", tok);
+      if (recordar) {
+        localStorage.setItem("docente_correo", correo);
+        localStorage.setItem("docente_listo", listo ? "1" : "0");
+        localStorage.setItem("docente_token", tok);
+      } else {
+        ["docente_token", "docente_correo", "docente_listo"].forEach((k) => localStorage.removeItem(k));
+      }
+    } else {
+      ["docente_sesion", "docente_token", "docente_correo", "docente_listo"].forEach((k) => {
+        sessionStorage.removeItem(k);
+        localStorage.removeItem(k);
+      });
+    }
+    ["docente_nombre", "docente_visto"].forEach((k) => localStorage.removeItem(k));
   } catch (_) {}
+}
+function cerrarSesion(irAInicio = true) {
+  cancelarConsultasActivas();
+  guardarIdentidad(null, false, null, false);
+  try {
+    sessionStorage.removeItem("docente_borrador");
+    localStorage.removeItem("docente_borrador");
+  } catch (_) {}
+  $("c-usuario").value = "";
+  $("g-usuario").value = "";
+  $("k-codigo").value = "";
+  $("k-recordarme").checked = false;
+  if (irAInicio) mostrarInicio();
 }
 const PARTICULAS = ["de", "del", "la", "las", "los", "y", "san", "santa"];
 const REGEX_PALABRA_NOMBRE = /^[\p{L}][\p{L}'’-]{0,28}[\p{L}]$/u;
@@ -994,7 +1081,11 @@ $("fallas").addEventListener("change", (e) => {
 [["r-nombre", "r-nombre-error"], ["r-apellido", "r-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); $("error-form").classList.add("oculto"); }));
 [["g-nombre", "g-nombre-error"], ["g-apellido", "g-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); avisoRegistro(""); }));
 $("bd-salir").addEventListener("click", () => {
-  mostrarInicio();
+  cerrarSesion(false);
+  mostrarCorreo(true);
+});
+$("bd-cerrar").addEventListener("click", () => {
+  cerrarSesion(true);
 });
 
 function mensajeForm(texto) {
@@ -1040,7 +1131,7 @@ $("formulario").addEventListener("submit", async (e) => {
   try {
     const r = await llamar("/tickets", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + ident.token },
       body: JSON.stringify({
         token_qr: qrValido ? tokenQR : null,
         sede_id: sedeId,
@@ -1050,6 +1141,13 @@ $("formulario").addEventListener("submit", async (e) => {
         correo: ident.correo, nombre, apellido,
       }),
     }, 2);
+    if (r.status === 401) {
+      cerrarSesion(false);
+      mostrarCorreo(true);
+      avisoCorreo(await detalle(r, "Tu sesión venció. Inicia sesión nuevamente."));
+      boton.disabled = false; actualizarBoton();
+      return;
+    }
     if (r.status === 422) {   // nombres faltantes o no válidos: se piden ahora
       const det = await detalle(r, "Escribe tus nombres y apellidos.");
       guardarIdentidad(ident.correo, false); boton.disabled = false; actualizarBoton();
@@ -1113,17 +1211,69 @@ function seguirEstado(token) {
 function actualizarBoton() { $("enviar").textContent = "Registrar problema"; }
 
 // ------------------------------------------------------------
-// Paso 1: correo de Gmail
+// Paso 1: autenticación por correo y código OTP
 // ------------------------------------------------------------
+let correoPendienteOTP = "";
+let origenOTP = "correo-paso";
+
 function mostrarInicio() { $("i-volver").classList.toggle("oculto", !(haySesion() && leerIdentidad())); mostrar("inicio"); window.scrollTo({ top: 0 }); }
-function mostrarCorreo() { const id = leerIdentidad(); if (id && !$("c-usuario").value) { $("c-usuario").value = id.correo; } mostrar("correo-paso"); window.scrollTo({ top: 0 }); setTimeout(() => $("c-usuario").focus({ preventScroll: true }), 50); }
+function mostrarCorreo(limpiar = false) {
+  if (limpiar) $("c-usuario").value = "";
+  else {
+    const id = leerIdentidad();
+    if (id && !$("c-usuario").value) $("c-usuario").value = id.correo;
+  }
+  ponerErrorCampo("c-usuario", "c-correo-aviso", "");
+  avisoCorreo("");
+  mostrar("correo-paso");
+  window.scrollTo({ top: 0 });
+  setTimeout(() => $("c-usuario").focus({ preventScroll: true }), 50);
+}
+function mostrarRegistro(correoInicial = "") {
+  if (correoInicial) $("g-usuario").value = correoInicial;
+  [["g-nombre", "g-nombre-error"], ["g-apellido", "g-apellido-error"], ["g-usuario", "g-correo-aviso"]].forEach(([i, e]) => ponerErrorCampo(i, e, ""));
+  avisoRegistro("");
+  mostrar("registro-paso");
+  window.scrollTo({ top: 0 });
+  setTimeout(() => $(correoInicial ? "g-nombre" : "g-nombre").focus({ preventScroll: true }), 50);
+}
+function mostrarCodigoPaso(correo, mensajeNeutro, origen) {
+  correoPendienteOTP = correo;
+  origenOTP = origen || "correo-paso";
+  $("k-aviso").textContent = (mensajeNeutro || "Si tu correo es válido y está habilitado, enviamos un código de 6 dígitos.") + " (" + correo + ")";
+  $("k-codigo").value = "";
+  $("k-recordarme").checked = false;
+  ponerErrorCampo("k-codigo", "k-codigo-error", "");
+  avisoCodigo("");
+  mostrar("codigo-paso");
+  window.scrollTo({ top: 0 });
+  setTimeout(() => $("k-codigo").focus({ preventScroll: true }), 50);
+}
 function avisoCorreo(texto) { $("c-error").textContent = texto; $("c-error").classList.toggle("oculto", !texto); }
+function avisoCodigo(texto) { $("k-error").textContent = texto; $("k-error").classList.toggle("oculto", !texto); }
 $("form-correo").addEventListener("input", () => avisoCorreo(""));
 $("c-volver").addEventListener("click", mostrarInicio);
 $("i-volver").addEventListener("click", () => irAlFormulario());
-$("i-login").addEventListener("click", () => { avisoCorreo(""); mostrarCorreo(); });
-$("i-registro").addEventListener("click", () => { avisoRegistro(""); mostrar("registro-paso"); window.scrollTo({ top: 0 }); setTimeout(() => $("g-nombre").focus({ preventScroll: true }), 50); });
+$("i-login").addEventListener("click", () => mostrarCorreo(false));
+$("i-registro").addEventListener("click", () => mostrarRegistro(""));
 $("r-volver").addEventListener("click", mostrarInicio);
+$("g-ir-login").addEventListener("click", () => {
+  const c = correoCompleto("g-usuario");
+  mostrarCorreo(false);
+  if (c) $("c-usuario").value = c;
+});
+$("c-ir-registro").addEventListener("click", () => {
+  const c = correoCompleto("c-usuario");
+  mostrarRegistro(c);
+});
+$("k-volver").addEventListener("click", () => mostrar(origenOTP));
+$("k-cambiar").addEventListener("click", () => mostrarCorreo(true));
+$("k-codigo").addEventListener("input", () => {
+  const soloDig = $("k-codigo").value.replace(/\D+/g, "").slice(0, 6);
+  if (soloDig !== $("k-codigo").value) $("k-codigo").value = soloDig;
+  ponerErrorCampo("k-codigo", "k-codigo-error", "");
+  avisoCodigo("");
+});
 
 $("form-correo").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1132,17 +1282,16 @@ $("form-correo").addEventListener("submit", async (e) => {
   const errC = validarFormatoCorreo(correo);
   ponerErrorCampo("c-usuario", "c-correo-aviso", errC);
   if (errC) { $("c-usuario").focus(); return; }
-  const boton = $("c-boton"); boton.disabled = true; boton.textContent = "Verificando…";
+  const boton = $("c-boton"); boton.disabled = true; boton.textContent = "Enviando código…";
   try {
-    const r = await llamar("/docentes/verificar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo }) }, 2);
-    if (!r.ok) return avisoCorreo(await detalle(r, "No se pudo verificar tu correo. Inténtalo otra vez."));
+    const r = await llamar("/docentes/solicitar-codigo", json({ correo }), 2);
+    if (!r.ok) return avisoCorreo(await detalle(r, "No se pudo enviar el código. Inténtalo otra vez."));
     const d = await r.json();
-    if (!d.existe) return avisoCorreo("Ese correo no está registrado. Vuelve y presiona «Registrarme».");
-    guardarIdentidad(correo, !d.pide_nombre);   // si pide nombre, se completa junto con el reporte
-    await irAlFormulario();
-  } catch (_) {
+    mostrarCodigoPaso(correo, d.mensaje, "correo-paso");
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
     avisoCorreo("No se pudo conectar con el sistema. Inténtalo de nuevo.");
-  } finally { boton.disabled = false; boton.textContent = "Iniciar sesión"; }
+  } finally { boton.disabled = false; boton.textContent = "Enviar código"; }
 });
 
 // ---------- registro ----------
@@ -1167,11 +1316,56 @@ $("form-registro").addEventListener("submit", async (e) => {
   try {
     const r = await llamar("/docentes/registrar", json({ nombre, apellido, correo }), 2);
     if (!r.ok) return avisoRegistro(await detalle(r, "No se pudo crear la cuenta. Inténtalo otra vez."));
-    guardarIdentidad(correo, true);
-    await irAlFormulario();
-  } catch (_) {
+    const d = await r.json();
+    mostrarCodigoPaso(correo, d.mensaje, "registro-paso");
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
     avisoRegistro("No se pudo conectar con el sistema. Inténtalo de nuevo.");
   } finally { boton.disabled = false; boton.textContent = "Crear cuenta"; }
+});
+
+$("form-codigo").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  avisoCodigo("");
+  const codigo = $("k-codigo").value.trim();
+  if (!/^\d{6}$/.test(codigo)) {
+    ponerErrorCampo("k-codigo", "k-codigo-error", "Ingresa el código numérico de 6 dígitos.");
+    $("k-codigo").focus();
+    return;
+  }
+  const boton = $("k-boton"); boton.disabled = true; boton.textContent = "Verificando…";
+  try {
+    const r = await llamar("/docentes/verificar-codigo", json({ correo: correoPendienteOTP, codigo }), 2);
+    if (!r.ok) {
+      const msg = await detalle(r, "Código incorrecto o vencido.");
+      ponerErrorCampo("k-codigo", "k-codigo-error", msg);
+      $("k-codigo").focus();
+      return;
+    }
+    const d = await r.json();
+    guardarIdentidad(d.docente.correo, d.docente.tiene_nombre, d.token, $("k-recordarme").checked);
+    await irAlFormulario();
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    avisoCodigo("No se pudo conectar con el sistema. Inténtalo de nuevo.");
+  } finally { boton.disabled = false; boton.textContent = "Verificar e ingresar"; }
+});
+
+$("k-reenviar").addEventListener("click", async () => {
+  if (!correoPendienteOTP) return;
+  avisoCodigo("");
+  const btn = $("k-reenviar"); btn.disabled = true;
+  try {
+    const r = await llamar("/docentes/solicitar-codigo", json({ correo: correoPendienteOTP }), 2);
+    if (r.ok) {
+      const d = await r.json();
+      $("k-aviso").textContent = d.mensaje + " (" + correoPendienteOTP + ")";
+    } else {
+      avisoCodigo(await detalle(r, "No se pudo reenviar el código."));
+    }
+  } catch (_) {
+    avisoCodigo("No se pudo conectar para reenviar el código.");
+  } finally { btn.disabled = false; }
 });
 
 $("enviado-otro").addEventListener("click", () => { location.href = location.pathname + location.search; });
