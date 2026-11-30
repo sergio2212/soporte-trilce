@@ -254,73 +254,72 @@ class TicketNuevo(BaseModel):
     apellido: Optional[str] = Field(default=None, max_length=60)
 
 
-REGEX_CORREO = re.compile(r"^[a-z0-9]+([._-][a-z0-9]+)*@[a-z0-9]+([.-][a-z0-9]+)*\.(com|pe)$")   # dominio terminado en .com o .pe
-DOMINIOS_CONOCIDOS = {"gmail", "hotmail", "yahoo", "outlook", "live", "icloud", "ucss", "msn", "protonmail"}
-REGEX_NOMBRE = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]{2,60}$")
+REGEX_CORREO = re.compile(r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$")
 REGEX_AULA = re.compile(r"^[1-6]0[1-6]$")          # 101-106, 201-206 ... 601-606 (el 1.er número es el piso)
-REGEX_PALABRA = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,20}$")
-TECLADO = ("qwe", "wer", "ert", "rty", "tyu", "yui", "uio", "iop", "asdf", "sdf", "dfg", "fgh", "ghj", "hjk", "jkl", "zxc", "xcv", "cvb", "vbn", "bnm")
-
-
-def _plausible(palabra: str, racha: int = 5, razon: float = 0.2) -> bool:
-    """Descarta teclazos como 'jfdksaajfalkfdjlafk': necesita vocales, sin rachas imposibles."""
-    t = unicodedata.normalize("NFD", palabra.lower())
-    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
-    vocales = sum(1 for c in t if c in "aeiou")
-    if vocales == 0 or vocales / len(t) < razon:
-        return False
-    if re.search(r"(.)\1\1", t) or re.search(r"[^aeiou]{%d,}" % racha, t) or re.search(r"[aeiou]{4,}", t):
-        return False
-    if re.search(r"(..+)\1\1", t):
-        return False
-    return not any(k in t for k in TECLADO)
-
-
 PARTICULAS = {"de", "del", "la", "las", "los", "y", "san", "santa"}
 
 
+def _palabra_nombre_valida(palabra: str) -> bool:
+    """Acepta letras Unicode, guiones y apóstrofos internos (ej. Jean-Pierre, O'Brien, Ng)."""
+    if not 2 <= len(palabra) <= 30:
+        return False
+    limpia = palabra.replace("’", "'")
+    if limpia[0] in "-'" or limpia[-1] in "-'" or "--" in limpia or "''" in limpia or "-'" in limpia or "'-" in limpia:
+        return False
+    tiene_letra = False
+    for ch in limpia:
+        if ch in "-'":
+            continue
+        if unicodedata.category(ch).startswith("L"):
+            tiene_letra = True
+        else:
+            return False
+    return tiene_letra
+
+
 def validar_nombres(nombre: str, apellido: str):
-    """Hasta 4 nombres y 3 apellidos (cuentan 'de', 'la'...), solo letras y con aspecto de nombre real."""
-    def revisar(texto, etiqueta, maximo):
+    """Hasta 4 nombres y 3 apellidos (cuentan 'de', 'la'...), letras Unicode, guiones y apóstrofos."""
+    def revisar(texto, etiqueta_vacio, etiqueta_max, maximo):
         palabras = texto.split()
-        if not 1 <= len(palabras) <= maximo:
-            raise HTTPException(status_code=422, detail=f"Escribe {etiqueta} (máximo {maximo})")
+        if not palabras:
+            raise HTTPException(status_code=422, detail=f"Ingresa {etiqueta_vacio}.")
+        if len(palabras) > maximo:
+            raise HTTPException(status_code=422, detail=f"Ingresa {etiqueta_vacio} (máximo {maximo} {etiqueta_max}).")
         salida = []
         for i, p in enumerate(palabras):
             if p.lower() in PARTICULAS and i > 0:
-                salida.append(p.lower()); continue
-            if not REGEX_PALABRA.match(p) or not _plausible(p):
-                raise HTTPException(status_code=422, detail=f"«{p}» no parece un nombre válido. Usa solo letras y tu nombre real")
-            salida.append(p[:1].upper() + p[1:].lower())
+                salida.append(p.lower())
+                continue
+            if not _palabra_nombre_valida(p):
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"«{p}» contiene caracteres no válidos o es muy corto. Usa solo letras, espacios, guiones o apóstrofos.",
+                )
+            salida.append(p)
         return " ".join(salida)
-    return revisar(" ".join(nombre.split()), "tus nombres", 4), revisar(" ".join(apellido.split()), "tus apellidos", 3)
 
-
-def validar_correo_nuevo(correo: str) -> None:
-    """Solo para cuentas NUEVAS: rechaza correos tecleados al azar (fasfdgsfdhsfddasdawsfeddf312)."""
-    usuario = correo.split("@")[0]
-    if not 3 <= len(usuario) <= 30 or not re.fullmatch(r"[a-z0-9]+([._-][a-z0-9]+)*", usuario):
-        raise HTTPException(status_code=422, detail="Ese correo no parece real. Escribe tu correo de verdad (4 a 30 caracteres, solo letras, números y puntos)")
-    es_codigo = re.fullmatch(r"[a-z]?[0-9]{6,12}", usuario) is not None   # código de alumno/docente: 2021200739, u202120073
-    if re.fullmatch(r"[0-9]+", usuario) and not es_codigo:
-        raise HTTPException(status_code=422, detail="Ese correo no parece real. Si usas tu código, escríbelo completo (6 a 12 números)")
-    for seg in ([] if es_codigo else re.findall(r"[a-z]+", usuario)):
-        if len(seg) >= 3 and not _plausible(seg, racha=6, razon=0.14):
-            raise HTTPException(status_code=422, detail="Ese correo no parece real. Escribe tu correo de verdad, por ejemplo nombre.apellido@gmail.com")
-    if len(re.sub(r"[^0-9]", "", usuario)) > 12:
-        raise HTTPException(status_code=422, detail="Ese correo no parece real. Escribe tu correo de verdad")
-    for parte in correo.split("@")[1].split(".")[:-1]:
-        if parte in DOMINIOS_CONOCIDOS:
-            continue
-        letras = re.sub(r"[^a-z]", "", parte) or "a"
-        if len(parte) < 2 or (len(parte) >= 3 and not _plausible(letras, racha=6, razon=0.14)):
-            raise HTTPException(status_code=422, detail="Ese correo no parece real. Escribe tu correo de verdad, por ejemplo nombre.apellido@gmail.com")
+    return (
+        revisar(" ".join(nombre.split()), "tus nombres", "nombres", 4),
+        revisar(" ".join(apellido.split()), "tus apellidos", "apellidos", 3),
+    )
 
 
 def normalizar_correo(correo: str) -> str:
-    correo = correo.strip().lower()
-    if not REGEX_CORREO.match(correo):
-        raise HTTPException(status_code=400, detail="Escribe un correo válido que termine en .com o .pe")
+    correo = "".join(correo.strip().lower().split())
+    if not correo:
+        raise HTTPException(status_code=400, detail="Escribe tu correo electrónico.")
+    if "@" not in correo:
+        raise HTTPException(status_code=400, detail="El correo debe incluir el símbolo @ (por ejemplo nombre@dominio.com).")
+    local, _, dominio = correo.partition("@")
+    if not local or not dominio or "@" in dominio:
+        raise HTTPException(status_code=400, detail="El formato del correo no es válido (ejemplo: nombre@dominio.com).")
+    if "." not in dominio or dominio.startswith(".") or dominio.endswith(".") or ".." in dominio:
+        raise HTTPException(status_code=400, detail="El dominio del correo no es válido (ejemplo: nombre@dominio.com).")
+    tld = dominio.rsplit(".", 1)[-1]
+    if len(tld) < 2 or not tld.isalpha():
+        raise HTTPException(status_code=400, detail="La terminación del correo no es válida (ejemplo: .com, .pe, .edu, .io).")
+    if not REGEX_CORREO.match(correo) or len(correo) > 200:
+        raise HTTPException(status_code=400, detail="El correo contiene caracteres no permitidos.")
     return correo
 
 
@@ -335,7 +334,6 @@ def identificar_docente(cur, correo: str, nombre: Optional[str], apellido: Optio
     if docente and (docente["nombre"] or "").strip():
         return docente                                   # ya identificado: no se piden ni se devuelven nombres
     nombre, apellido = validar_nombres(nombre, apellido)
-    validar_correo_nuevo(correo)
     cur.execute(
         """
         INSERT INTO docentes (correo, nombre, apellido) VALUES (%s, %s, %s)
@@ -375,7 +373,6 @@ def docente_registrar(datos: DocenteRegistro):
     nombre = " ".join(datos.nombre.split())
     apellido = " ".join(datos.apellido.split())
     nombre, apellido = validar_nombres(nombre, apellido)
-    validar_correo_nuevo(correo)
     with conexion() as conn, conn.cursor() as cur:
         cur.execute("SELECT id FROM docentes WHERE correo = %s", (correo,))
         if cur.fetchone():
