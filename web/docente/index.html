@@ -195,6 +195,17 @@
   .codigo-input { width: 100%; font: inherit; font-size: 1.5rem; font-weight: 800; letter-spacing: .35em; text-align: center; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .codigo-input:focus { outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent); border-color: var(--brand); }
   .link-alterno { margin-top: 14px; text-align: center; font-size: .9rem; color: var(--muted); }
+  .aviso-qr { background: var(--brand-soft); border: 1px solid var(--brand); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: .9rem; font-weight: 600; }
+  .desc-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: .84rem; color: var(--muted); }
+  .contador-desc { font-weight: 700; white-space: nowrap; }
+  .reporte-item { width: 100%; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; font: inherit; color: var(--ink); display: grid; gap: 4px; transition: border-color .15s, background .15s; }
+  .reporte-item:hover { border-color: var(--brand); background: var(--brand-soft); }
+  .reporte-item-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
+  .badge-estado { font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); }
+  .badge-estado.resuelto { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  html[data-theme="dark"] .reporte-item { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.16); color: #fff; }
+  html[data-theme="dark"] .reporte-item:hover { border-color: var(--brand); background: rgba(232,93,53,.16); }
+  html[data-theme="dark"] .aviso-qr { background: rgba(232,93,53,.16); color: #fff; }
   .acciones-fila { display: grid; gap: 10px; margin-top: 4px; }
   button.enlace { background: none; border: 0; padding: 0; color: var(--brand-dark); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
   .nota-final { background: var(--brand-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 14px 0; font-weight: 600; }
@@ -357,7 +368,9 @@
   html[data-theme="dark"] button.secundario:hover { background: rgba(255,255,255,.08); }
   html[data-theme="dark"] button.enlace { color: #9ED0DA; }
   html[data-theme="dark"] .codigo-input { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #fff; }
-  html[data-theme="dark"] .barra-sesion { background: rgba(130,184,194,.10); border: 1px solid rgba(130,184,194,.22); }
+  html[data-theme="dark"] .barra-sesion { background: rgba(130,184,194,.10); border: 1px solid rgba(130,184,194,.22); padding: 8px 12px; border-radius: 12px; }
+  button.atras, button.enlace { min-height: 44px; display: inline-flex; align-items: center; }
+  #bd-salir, #bd-cerrar, #bd-reportes { min-height: 44px; }
   html[data-theme="dark"] .barra-sesion small { color: #9ED0DA; }
   html[data-theme="dark"] .barra-sesion b { color: #fff; }
   html[data-theme="dark"] .error { color: #FFB4A8; background: rgba(255,107,87,.12); border-left-color: #FF6B57; }
@@ -420,13 +433,16 @@
 <script>
 (function () {
   var sp = document.getElementById("splash");
-  try { if (sessionStorage.getItem("docente_sesion") === "1") { sp.remove(); return; } } catch (_) {}
+  try {
+    if (sessionStorage.getItem("docente_sesion") === "1" || localStorage.getItem("splash_visto") === "1") { sp.remove(); return; }
+  } catch (_) {}
   var pint = document.getElementById("pintura");
   var done = false, pintando = false;
   document.body.style.overflow = "hidden";
 
   function salir() {
     if (done) return; done = true;
+    try { localStorage.setItem("splash_visto", "1"); } catch (_) {}
     sp.classList.add("fuera");
     setTimeout(function () { sp.remove(); document.body.style.overflow = ""; }, 650);
   }
@@ -503,12 +519,17 @@
   <section id="error" class="bloque oculto">
     <h2>No se pudo continuar</h2>
     <p id="msg-error" class="error"></p>
-    <p class="aviso">Si el problema continúa, avisa directamente al área de Soporte.</p>
+    <p class="aviso">Si el problema continúa, avisa directamente al área de Soporte de tu sede.</p>
+    <div class="acciones-fila" style="margin-top:14px">
+      <button id="err-reintentar" class="principal" type="button">Reintentar</button>
+      <button id="err-volver" class="secundario" type="button">Volver</button>
+    </div>
   </section>
 
   <!-- Inicio: registrarse o iniciar sesión -->
   <section id="inicio" class="bloque oculto">
     <button id="i-volver" class="enlace oculto" type="button" style="margin-bottom:10px">← Volver al formulario</button>
+    <button id="i-reportes" class="enlace oculto" type="button" style="margin-bottom:10px;margin-left:14px">Mis reportes</button>
     <h2>Bienvenido</h2>
     <p class="aviso" style="margin:0 0 16px">Para reportar un problema, primero identifícate.</p>
     <button id="i-registro" class="principal" type="button">Registrarme</button>
@@ -575,6 +596,7 @@
     <div class="barra-sesion">
       <div><small>Reportando como</small><b id="bd-correo"></b></div>
       <div class="sesion-acciones">
+        <button id="bd-reportes" class="enlace" type="button">Mis reportes</button>
         <button id="bd-salir" class="enlace" type="button">Cambiar correo</button>
         <button id="bd-cerrar" class="enlace" type="button">Cerrar sesión</button>
       </div>
@@ -605,6 +627,7 @@
     <section id="paso-sede" class="bloque oculto">
       <button class="enlace atras" type="button" data-atras="paso-sede">← Atrás</button>
       <h2>¿En qué sede estás?</h2>
+      <p id="qr-aviso" class="aviso-qr oculto" role="status"></p>
       <div class="opciones" id="sedes" role="radiogroup" aria-label="Sede"></div>
     </section>
 
@@ -630,26 +653,47 @@
       <h2 id="titulo-falla">¿Qué le pasa al equipo?</h2>
       <div class="opciones" id="fallas" role="radiogroup" aria-labelledby="titulo-falla"></div>
       <div id="bloque-otro" class="oculto espacio-sup">
-        <label class="campo" for="descripcion">Cuéntanos brevemente qué pasa</label>
-        <textarea id="descripcion" rows="3" maxlength="300"></textarea>
+        <label class="campo" for="descripcion">Cuéntanos brevemente qué pasa <span class="req" aria-hidden="true">*</span></label>
+        <textarea id="descripcion" rows="3" maxlength="300" placeholder="Ejemplo: El cable HDMI está suelto y el proyector parpadea." aria-required="true" aria-invalid="false" aria-describedby="desc-ayuda descripcion-error"></textarea>
+        <div class="desc-meta">
+          <span id="desc-ayuda">Mínimo 10 caracteres con una breve descripción.</span>
+          <span id="desc-contador" class="contador-desc">0/300</span>
+        </div>
+        <p id="descripcion-error" class="error-campo oculto" role="alert"></p>
       </div>
     </section>
 
   </form>
 
-  <!-- Reporte enviado: el estado se ve solo en el correo -->
+  <!-- Reporte enviado -->
   <section id="enviado" class="oculto" aria-live="polite">
-    <div class="nota-final" style="text-align:center;padding:28px 20px">
-      <h2 style="margin:0 0 10px">Recibimos tu reporte</h2>
-      <p style="margin:0 0 6px;font-weight:600">Aquí abajo ves el estado de tu reporte.</p>
+    <div class="nota-final" style="text-align:center;padding:24px 20px">
+      <h2 id="ev-cab-titulo" style="margin:0 0 8px">Recibimos tu reporte</h2>
+      <p id="ev-codigo-badge" style="margin:0 0 8px;font-weight:800;font-size:1.1rem;color:var(--brand-dark)"></p>
       <p id="enviado-correo" style="margin:0;font-weight:400;color:var(--muted,#5b6670)"></p>
     </div>
+    <div class="bloque" id="ev-resumen-bloque" style="margin-top:14px">
+      <h2 style="margin:0 0 10px;font-size:1.05rem">Resumen del reporte</h2>
+      <dl id="ev-resumen" class="ficha"></dl>
+    </div>
     <div class="bloque" id="estado-vivo" style="margin-top:14px">
-      <h2 id="ev-titulo" style="margin:0 0 4px;font-size:1.05rem"></h2>
+      <h2 id="ev-titulo" style="margin:0 0 4px;font-size:1.05rem">Estado de tu reporte</h2>
       <p id="ev-texto" class="aviso" style="margin:0 0 14px"></p>
       <ol id="ev-pasos" style="list-style:none;margin:0;padding:0;display:grid;gap:10px"></ol>
     </div>
-    <div class="acciones-fila"><button id="enviado-otro" class="principal" type="button">Reportar otro problema</button></div>
+    <div class="acciones-fila">
+      <button id="enviado-otro" class="principal" type="button">Reportar otro problema</button>
+      <button id="enviado-mis" class="secundario" type="button">Ver mis reportes</button>
+    </div>
+  </section>
+
+  <!-- Mis reportes (H-08) -->
+  <section id="mis-reportes" class="bloque oculto">
+    <button id="mr-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
+    <h2>Mis reportes</h2>
+    <p class="aviso" style="margin:0 0 14px">Aquí ves únicamente los reportes enviados desde tu cuenta y su estado actual.</p>
+    <p id="mr-error" class="error oculto" role="alert"></p>
+    <div id="mr-lista" style="display:grid;gap:10px"></div>
   </section>
 
 </main>
@@ -672,12 +716,20 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const tokenQR = params.get("t");      // ?t=...  (viene en el QR)
 
-const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado"];
+const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado", "mis-reportes"];
 function mostrar(id) {
   for (const s of PANTALLAS) $(s).classList.toggle("oculto", s !== id);
   if (id !== "formulario") $("barra-envio").classList.add("oculto");
 }
-function fallo(texto) { $("msg-error").textContent = texto; mostrar("error"); }
+let ultimoReintento = null;
+function fallo(texto, fnReintento = null) {
+  ultimoReintento = fnReintento;
+  $("msg-error").textContent = texto;
+  $("err-reintentar").classList.toggle("oculto", !fnReintento);
+  mostrar("error");
+}
+$("err-reintentar").addEventListener("click", () => { if (ultimoReintento) ultimoReintento(); });
+$("err-volver").addEventListener("click", () => mostrarInicio());
 
 let controladoresActivos = new Set();
 function cancelarConsultasActivas() {
@@ -703,8 +755,10 @@ async function llamar(ruta, opciones = {}, intentos = 4) {
     } finally {
       controladoresActivos.delete(ctrl);
     }
-    if (i === 0) $("msg-cargando").textContent = "Despertando el sistema, puede tardar hasta 1 minuto…";
-    await new Promise((res) => setTimeout(res, 8000));
+    if (i < intentos - 1) {
+      $("msg-cargando").textContent = `Conectando con el sistema… (intento ${i + 2} de ${intentos})`;
+      await new Promise((res) => setTimeout(res, 8000));
+    }
   }
   throw ultimo;
 }
@@ -869,6 +923,81 @@ async function detalle(r, porDefecto) {
 let catalogo = [];
 let sedeId = null;        // sede elegida (o la del QR)
 let qrValido = false;     // true si el docente entró por un QR que existe
+let qrInvalido = false;   // true si vino ?t=... pero no fue reconocido
+
+function claveBorrador(correo) { return correo ? "docente_borrador_" + correo : null; }
+function limpiarBorrador(correo) {
+  try {
+    const k = claveBorrador(correo || (identidad && identidad.correo));
+    if (k) sessionStorage.removeItem(k);
+  } catch (_) {}
+}
+function guardarBorrador() {
+  const id = leerIdentidad();
+  if (!id || !id.correo) return;
+  try {
+    const clase = document.querySelector('input[name="clase"]:checked');
+    const piso = document.querySelector('input[name="piso"]:checked');
+    const equipo = document.querySelector('input[name="equipo"]:checked');
+    const falla = document.querySelector('input[name="falla"]:checked');
+    const datos = {
+      clase: clase ? clase.value : null,
+      sedeId: qrValido ? null : sedeId,
+      piso: piso ? piso.value : null,
+      aula: aulaElegida || null,
+      equipo: equipo ? equipo.value : null,
+      falla: falla ? falla.value : null,
+      descripcion: $("descripcion").value || "",
+    };
+    sessionStorage.setItem(claveBorrador(id.correo), JSON.stringify(datos));
+  } catch (_) {}
+}
+function restaurarBorrador() {
+  const id = leerIdentidad();
+  if (!id || !id.correo) return;
+  let d = null;
+  try { d = JSON.parse(sessionStorage.getItem(claveBorrador(id.correo)) || "null"); } catch (_) {}
+  if (!d) return;
+  if (d.clase) {
+    const cl = document.querySelector('input[name="clase"][value="' + d.clase + '"]');
+    if (cl) { cl.checked = true; $("paso-sede").classList.toggle("oculto", qrValido); $("paso-lugar").classList.toggle("oculto", !(qrValido && !aulaQR)); }
+  }
+  if (!qrValido && d.sedeId) {
+    const sd = document.querySelector('input[name="sede"][value="' + d.sedeId + '"]');
+    if (sd) { sd.checked = true; elegirSede(Number(sd.value), sd.dataset.nombre); $("paso-lugar").classList.remove("oculto"); }
+  }
+  if (!aulaQR && d.piso) {
+    const pi = document.querySelector('input[name="piso"][value="' + d.piso + '"]');
+    if (pi) {
+      pi.checked = true; pintarAulas(d.piso);
+      if (d.aula) {
+        const au = document.querySelector('input[name="aula"][value="' + d.aula + '"]');
+        if (au) { au.checked = true; aulaElegida = d.aula; $("paso-equipo").classList.remove("oculto"); }
+      }
+    }
+  }
+  if (d.equipo) {
+    const eq = document.querySelector('input[name="equipo"][value="' + d.equipo + '"]');
+    if (eq) {
+      eq.checked = true;
+      eq.dispatchEvent(new Event("change", { bubbles: true }));
+      if (d.falla) {
+        const fa = document.querySelector('input[name="falla"][value="' + d.falla + '"]');
+        if (fa) {
+          fa.checked = true;
+          const esOtro = fa.dataset.otro === "1";
+          $("bloque-otro").classList.toggle("oculto", !esOtro);
+          $("barra-envio").classList.remove("oculto");
+          if (esOtro && d.descripcion) {
+            $("descripcion").value = d.descripcion;
+            $("desc-contador").textContent = d.descripcion.length + "/300";
+          }
+        }
+      }
+    }
+  }
+  pintarPasos();
+}
 
 function revelar(seccion) {
   const nuevo = seccion.classList.contains("oculto");
@@ -914,7 +1043,7 @@ function saltado(id) { return (id === "paso-sede" && qrValido) || (id === "paso-
 function limpiarPaso(id) {
   const q = (sel) => document.querySelectorAll(sel).forEach((x) => { x.checked = false; });
   if (id === "paso-clase") q('input[name="clase"]');
-  if (id === "paso-sede") { q('input[name="sede"]'); if (!qrValido) { sedeId = null; $("sub-marca").textContent = "Trilce"; } }
+  if (id === "paso-sede") { q('input[name="sede"]'); if (!qrValido) { sedeId = null; $("sub-marca").textContent = "Trilce · Reporta un problema"; } }
   if (id === "paso-lugar" && !aulaQR) { q('input[name="piso"]'); aulaElegida = null; $("aulas").replaceChildren(); $("bloque-aula").classList.add("oculto"); }
   if (id === "paso-equipo") q('input[name="equipo"]');
   if (id === "paso-falla") { q('input[name="falla"]'); $("bloque-otro").classList.add("oculto"); $("descripcion").value = ""; }
@@ -947,7 +1076,8 @@ async function _cargarFormulario() {
     if (tokenQR) {
       const r = await llamar("/qr/" + encodeURIComponent(tokenQR));
       if (r.ok) { datos = await r.json(); porQR = true; }
-      else if (r.status !== 404) return { ok: false, msg: "Ocurrió un problema al leer el código QR." };
+      else if (r.status === 404) { qrInvalido = true; }
+      else return { ok: false, msg: "Ocurrió un problema al leer el código QR." };
       // si el QR no es válido, se sigue como si no hubiera QR: el docente elige su sede
     }
     if (!datos) {
@@ -1001,6 +1131,10 @@ async function _cargarFormulario() {
       lista.append(l);
     }
     if (!sedes.length) return { ok: false, msg: "Todavía no hay sedes registradas. Avisa al área de Soporte." };
+    if (qrInvalido) {
+      $("qr-aviso").textContent = "No reconocimos el código QR; elige tu sede manualmente.";
+      $("qr-aviso").classList.remove("oculto");
+    }
   }
   return { ok: true };
 }
@@ -1016,12 +1150,16 @@ async function irAlFormulario() {
   mostrar("cargando");
   $("msg-cargando").textContent = "Conectando con el sistema…";
   const r = await cargarFormulario();
-  if (!r.ok) return fallo(r.msg);
+  if (!r.ok) return fallo(r.msg, () => irAlFormulario());
   const ident = leerIdentidad();
   if (!ident) return mostrarCorreo();
   $("bd-correo").textContent = ident.correo;
   $("bloque-nombre").classList.toggle("oculto", ident.listo);
+  restaurarBorrador();
   mostrar("formulario");
+  if (!$("paso-falla").classList.contains("oculto") && document.querySelector('input[name="falla"]:checked')) {
+    $("barra-envio").classList.remove("oculto");
+  }
   pintarPasos();
 }
 
@@ -1047,7 +1185,8 @@ $("aulas").addEventListener("change", (e) => {
 $("equipos").addEventListener("change", (e) => {
   const tipo = catalogo.find((t) => String(t.id) === e.target.value);
   if (!tipo) return;
-  $("titulo-falla").textContent = "¿Qué le pasa a " + (tipo.nombre === "PC" ? "la PC" : "la " + tipo.nombre.toLowerCase()) + "?";
+  const ARTICULO = { PC: "la PC", Proyector: "al proyector", Impresora: "a la impresora", Internet: "al internet" };
+  $("titulo-falla").textContent = "¿Qué le pasa " + (ARTICULO[tipo.nombre] || ("a " + tipo.nombre.toLowerCase())) + "?";
   const cont = $("fallas");
   cont.replaceChildren();
   $("bloque-otro").classList.add("oculto");
@@ -1107,7 +1246,14 @@ $("formulario").addEventListener("submit", async (e) => {
   if (!falla) return mensajeForm("Elige qué le pasa al equipo.");
   const esOtro = falla.dataset.otro === "1";
   const descripcion = $("descripcion").value.trim();
-  if (esOtro && !descripcion) { $("descripcion").focus(); return mensajeForm("Cuéntanos brevemente qué pasa."); }
+  if (esOtro) {
+    const letras = [...descripcion].filter((c) => /\p{L}/u.test(c)).length;
+    if (descripcion.length < 10 || letras < 3) {
+      ponerErrorCampo("descripcion", "descripcion-error", "Describe el problema con al menos 10 caracteres que incluyan letras. Ejemplo: «El cable HDMI está suelto».");
+      $("descripcion").focus();
+      return mensajeForm("Describe el problema con más detalle.");
+    }
+  }
 
   const ident = leerIdentidad();
   if (!ident) return mostrarCorreo();
@@ -1157,9 +1303,30 @@ $("formulario").addEventListener("submit", async (e) => {
     if (!r.ok) throw visible(await detalle(r, "No se pudo registrar el problema. Inténtalo otra vez."));
     let creado = null; try { creado = await r.json(); } catch (_) {}
     window.scrollTo({ top: 0 });
+    limpiarBorrador(ident.correo);
     guardarIdentidad(ident.correo, true);
     seguirEstado(creado && creado.token_seguimiento);
-    $("enviado-correo").textContent = "Le avisaremos a " + ident.correo + " cada vez que cambie.";
+    $("ev-cab-titulo").textContent = "Recibimos tu reporte";
+    $("ev-codigo-badge").textContent = creado && creado.id ? "Reporte #" + creado.id : "";
+    $("enviado-correo").textContent = "Te avisaremos a " + ident.correo + " cada vez que cambie.";
+    const resumen = $("ev-resumen");
+    resumen.innerHTML = "";
+    if (creado) {
+      const ficha = [
+        ["Nº de reporte", "#" + creado.id],
+        ["Sede", creado.sede || ""],
+        ["Aula", creado.aula || ""],
+        ["Equipo", creado.equipo || ""],
+        ["Falla", (creado.falla || "") + (creado.descripcion ? ": " + creado.descripcion : "")],
+        ["Fecha", fechaLocal(creado.creado_en)],
+        ["Estado", "Pendiente"],
+      ];
+      for (const [k, v] of ficha) {
+        const dt = document.createElement("dt"); dt.textContent = k;
+        const dd = document.createElement("dd"); dd.textContent = v;
+        resumen.append(dt, dd);
+      }
+    }
     mostrar("enviado");
   } catch (err) {
     mensajeForm(err && err.visible ? err.message : "No se pudo registrar el problema. Inténtalo otra vez.");
@@ -1184,7 +1351,7 @@ let temporizadorEstado = null;
 function pintarEstado(estado) {
   const idx = PASO_DOCENTE[estado] ?? 0;
   const t = TEXTO_ESTADO[estado] || TEXTO_ESTADO.nuevo;
-  $("ev-titulo").textContent = t[0]; $("ev-texto").textContent = t[1];
+  $("ev-texto").textContent = t[1];
   $("ev-pasos").innerHTML = ETAPAS.map((e, i) => {
     const hecho = i < idx || estado === "resuelto", actual = i === idx && estado !== "resuelto";
     const col = hecho ? "var(--ok)" : actual ? "var(--brand)" : "#e6d9cf";
@@ -1369,6 +1536,55 @@ $("k-reenviar").addEventListener("click", async () => {
 });
 
 $("enviado-otro").addEventListener("click", () => { location.href = location.pathname + location.search; });
+
+// Mis reportes (H-08)
+async function mostrarMisReportes() {
+  const id = leerIdentidad();
+  if (!id || !id.token) return mostrarCorreo(false);
+  mostrar("mis-reportes");
+  window.scrollTo({ top: 0 });
+  $("mr-error").classList.add("oculto");
+  $("mr-lista").innerHTML = '<p class="aviso">Cargando…</p>';
+  try {
+    const r = await fetch(API + "/docentes/mis-reportes", {
+      headers: { Authorization: "Bearer " + id.token }, cache: "no-store"
+    });
+    if (r.status === 401) { cerrarSesion(false); return mostrarCorreo(true); }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    if (!d.reportes.length) {
+      $("mr-lista").innerHTML = '<p class="vacio">Aún no tienes reportes enviados.</p>';
+      return;
+    }
+    $("mr-lista").innerHTML = "";
+    for (const t of d.reportes) {
+      const btn = document.createElement("button");
+      btn.className = "reporte-item";
+      btn.type = "button";
+      const estadoLabel = { nuevo: "Pendiente", en_atencion: "En proceso", en_camino: "En proceso", solucionando: "En proceso", resuelto: "Cerrado" }[t.estado] || t.estado;
+      btn.innerHTML = `<div class="reporte-item-cab"><span>Reporte #${t.id} · ${t.equipo}</span><span class="badge-estado ${t.estado === 'resuelto' ? 'resuelto' : ''}">${estadoLabel}</span></div><small>${t.sede} · Aula ${t.aula || '-'} · ${fechaLocal(t.creado_en)}</small><small>${t.falla}${t.descripcion ? ': ' + t.descripcion.slice(0, 60) : ''}</small>`;
+      $("mr-lista").appendChild(btn);
+    }
+  } catch (e) {
+    $("mr-error").textContent = "No se pudo cargar tus reportes. " + (e.message || "");
+    $("mr-error").classList.remove("oculto");
+    $("mr-lista").innerHTML = "";
+  }
+}
+$("mr-volver").addEventListener("click", () => irAlFormulario());
+$("enviado-mis").addEventListener("click", mostrarMisReportes);
+if ($("bd-reportes")) $("bd-reportes").addEventListener("click", mostrarMisReportes);
+if ($("i-reportes")) $("i-reportes").addEventListener("click", mostrarMisReportes);
+
+$("descripcion").addEventListener("input", () => {
+  const v = $("descripcion").value;
+  $("desc-contador").textContent = v.length + "/300";
+  ponerErrorCampo("descripcion", "descripcion-error", "");
+  guardarBorrador();
+});
+document.addEventListener("change", () => {
+  if ($("formulario") && !$("formulario").classList.contains("oculto")) guardarBorrador();
+});
 
 // ------------------------------------------------------------
 // Arranque: con el correo ya recordado se entra directo al formulario

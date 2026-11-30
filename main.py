@@ -252,6 +252,7 @@ def leer_qr(token: str):
         )
         qr = cur.fetchone()
         if not qr:
+            print(f"[QR] Código no reconocido: {token[:40]!r}")
             raise HTTPException(status_code=404, detail="QR no válido")
         return {"sede_id": qr["sede_id"], "sede": qr["sede"], "tipos": _catalogo_tipos(cur)}
 
@@ -544,12 +545,24 @@ def crear_ticket(
             equipo = {"id": None, "sede_id": sede["id"]}   # reporte sin equipo registrado
 
         cur.execute(
-            "SELECT id, tipo_equipo_id FROM tipos_falla WHERE id = %s AND activo",
+            """
+            SELECT f.id, f.tipo_equipo_id, f.es_otro, f.descripcion AS falla, te.nombre AS equipo
+            FROM tipos_falla f JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
+            WHERE f.id = %s AND f.activo
+            """,
             (datos.tipo_falla_id,),
         )
         falla = cur.fetchone()
         if not falla:
             raise HTTPException(status_code=400, detail="Falla no válida")
+
+        desc_limpia = (datos.descripcion or "").strip() or None
+        if falla["es_otro"]:
+            if not desc_limpia or len(desc_limpia) < 10 or not any(unicodedata.category(c).startswith("L") for c in desc_limpia):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Describe el problema con al menos 10 caracteres que incluyan letras.",
+                )
 
         prioridad, plazo_min = calcular_prioridad(cur, datos.tipo_falla_id, en_clase)
         token_seguimiento = secrets.token_urlsafe(16)
@@ -562,13 +575,13 @@ def crear_ticket(
                                  docente_id)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s,
                     now() + make_interval(mins => %s), %s, %s, %s, %s)
-            RETURNING id, estado, prioridad, token_seguimiento
+            RETURNING id, estado, prioridad, token_seguimiento, creado_en
             """,
             (
                 equipo["sede_id"],
                 equipo["id"],
                 datos.tipo_falla_id,
-                (datos.descripcion or "").strip() or None,
+                desc_limpia,
                 en_clase,
                 docente["correo"],
                 prioridad,
@@ -581,6 +594,8 @@ def crear_ticket(
             ),
         )
         ticket = cur.fetchone()
+        cur.execute("SELECT nombre FROM sedes WHERE id = %s", (equipo["sede_id"],))
+        sede_fila = cur.fetchone()
 
         cur.execute(
             """
@@ -590,7 +605,40 @@ def crear_ticket(
             (ticket["id"], equipo["sede_id"]),
         )
     tareas.add_task(notificar_estado, ticket["id"])
-    return ticket
+    return {
+        **ticket,
+        "sede": sede_fila["nombre"] if sede_fila else "",
+        "aula": aula,
+        "piso": piso,
+        "equipo": falla["equipo"],
+        "falla": falla["falla"],
+        "descripcion": desc_limpia,
+    }
+
+
+@app.get("/docentes/mis-reportes")
+def docente_mis_reportes(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+    """Devuelve exclusivamente los reportes del docente autenticado (H-08)."""
+    with conexion() as conn, conn.cursor() as cur:
+        docente = autenticar_docente(cur, cred)
+        cur.execute(
+            """
+            SELECT t.id, t.estado, t.prioridad, t.token_seguimiento, t.creado_en,
+                   t.atendido_en, t.resuelto_en, t.descripcion,
+                   s.nombre AS sede, te.nombre AS equipo, f.descripcion AS falla,
+                   t.aula_reportada AS aula, t.piso_reportado AS piso
+            FROM tickets t
+            JOIN sedes s ON s.id = t.sede_id
+            JOIN tipos_falla f ON f.id = t.tipo_falla_id
+            JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
+            WHERE t.docente_id = %s
+            ORDER BY t.creado_en DESC
+            LIMIT 50
+            """,
+            (docente["id"],),
+        )
+        reportes = cur.fetchall()
+    return {"reportes": reportes}
 
 
 @app.get("/seguimiento/{token}")
@@ -599,10 +647,11 @@ def seguimiento(token: str):
     with conexion() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT t.estado, t.prioridad, t.creado_en, t.atendido_en, t.resuelto_en,
-                   te.nombre AS equipo, f.descripcion AS falla,
+            SELECT t.id, t.estado, t.prioridad, t.creado_en, t.atendido_en, t.resuelto_en,
+                   t.descripcion, s.nombre AS sede, te.nombre AS equipo, f.descripcion AS falla,
                    t.aula_reportada AS aula, t.piso_reportado AS piso
             FROM tickets t
+            JOIN sedes s ON s.id = t.sede_id
             JOIN tipos_falla f ON f.id = t.tipo_falla_id
             JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
             WHERE t.token_seguimiento = %s
