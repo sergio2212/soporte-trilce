@@ -1304,6 +1304,9 @@ $("formulario").addEventListener("submit", async (e) => {
     let creado = null; try { creado = await r.json(); } catch (_) {}
     window.scrollTo({ top: 0 });
     limpiarBorrador(ident.correo);
+    boton.disabled = false;
+    actualizarBoton();
+    $("barra-envio").classList.add("oculto");
     guardarIdentidad(ident.correo, true);
     seguirEstado(creado && creado.token_seguimiento);
     $("ev-cab-titulo").textContent = "Recibimos tu reporte";
