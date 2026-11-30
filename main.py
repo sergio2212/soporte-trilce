@@ -8,6 +8,7 @@ import hmac
 import os
 import re
 import secrets
+import time
 from contextlib import contextmanager
 from typing import Literal, Optional
 
@@ -365,7 +366,10 @@ def identificar_docente(cur, correo: str, nombre: Optional[str], apellido: Optio
 
 OTP_EXPIRA_MIN = 10
 OTP_MAX_INTENTOS = 5
-MENSAJE_NEUTRO_OTP = "Si tu correo es válido y está habilitado, enviamos un código de verificación de 6 dígitos. Revisa tu bandeja."
+OTP_VENTANA_SEG = 900
+OTP_MAX_SOLICITUDES = 5
+_otp_solicitudes: dict[str, list[float]] = {}
+MENSAJE_NEUTRO_OTP = "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado"
 
 
 def _hash_codigo(correo: str, codigo: str) -> str:
@@ -414,6 +418,16 @@ def docente_verificar(datos: DocenteVerificar):
 def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
     """Envía un código OTP de un solo uso si el correo existe. Respuesta siempre neutra (O-05)."""
     correo = normalizar_correo(datos.correo)
+    ahora = time.monotonic()
+    recientes = [t for t in _otp_solicitudes.get(correo, []) if ahora - t < OTP_VENTANA_SEG]
+    if len(recientes) >= OTP_MAX_SOLICITUDES:
+        _otp_solicitudes[correo] = recientes
+        raise HTTPException(
+            status_code=429,
+            detail="Alcanzaste el límite de solicitudes de código. Espera unos minutos e inténtalo nuevamente.",
+        )
+    recientes.append(ahora)
+    _otp_solicitudes[correo] = recientes
     codigo_a_enviar = None
     nombre = ""
     with conexion() as conn, conn.cursor() as cur:
