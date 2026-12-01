@@ -374,7 +374,9 @@ OTP_VENTANA_SEG = 900
 OTP_MAX_SOLICITUDES = 5
 _otp_solicitudes: dict[str, list[float]] = {}
 _bloqueos_otp_listo = False
-MENSAJE_NEUTRO_OTP = "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado"
+MENSAJE_NEUTRO_OTP = "Si tu correo está registrado y habilitado, te enviamos un código de verificación. Revisa tu bandeja de entrada y correo no deseado."
+MENSAJE_NEUTRO_REENVIO_OTP = "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado"
+MENSAJE_NEUTRO_REGISTRO_OTP = "Si tu correo es válido, te enviamos un código de verificación para completar tu registro. Revisa tu bandeja de entrada y correo no deseado."
 
 
 def _asegurar_bloqueos_otp(cur):
@@ -518,7 +520,7 @@ def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
             codigo_a_enviar = _emitir_codigo_docente(cur, correo, nombre, proposito=proposito_real)
     if codigo_a_enviar:
         tareas.add_task(_enviar_correo_codigo, correo, codigo_a_enviar, nombre, proposito_real, bool(datos.reenvio))
-    return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
+    return {"ok": True, "mensaje": MENSAJE_NEUTRO_REENVIO_OTP if datos.reenvio else MENSAJE_NEUTRO_OTP}
 
 
 @app.post("/docentes/verificar-codigo")
@@ -671,7 +673,7 @@ def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
             nombre_para_correo = (existente["nombre"] or "").strip() or nombre
         codigo = _emitir_codigo_docente(cur, correo, nombre_para_correo, proposito="registro")
     tareas.add_task(_enviar_correo_codigo, correo, codigo, nombre_para_correo, "registro", False)
-    return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
+    return {"ok": True, "mensaje": MENSAJE_NEUTRO_REGISTRO_OTP}
 
 
 _idempotencia_lista = False

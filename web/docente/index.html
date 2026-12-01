@@ -377,6 +377,13 @@
   .aviso-estado strong { display: block; font-size: .96rem; margin-bottom: 2px; }
   html[data-theme="dark"] .aviso-estado { background: rgba(30,158,87,.16); border-color: #4ADE80; color: #DCFCE7; }
   html[data-theme="dark"] .aviso-estado.procesando { background: rgba(232,93,53,.16); border-color: #FDBA74; color: #FFEDD5; }
+  .orientacion-registro { margin-top: 18px; padding: 16px; border-radius: 14px; background: var(--aqua-soft, #EAF4F6); border: 1.5px solid rgba(47,106,119,.28); color: var(--ink); }
+  .orientacion-registro strong { display: block; font-size: .98rem; margin-bottom: 4px; color: var(--ink); }
+  .orientacion-registro p { margin: 0 0 12px; font-size: .92rem; line-height: 1.45; color: var(--muted); }
+  .orientacion-registro button { width: 100%; min-height: 44px; }
+  html[data-theme="dark"] .orientacion-registro { background: rgba(130,184,194,.10); border-color: rgba(130,184,194,.30); color: #fff; }
+  html[data-theme="dark"] .orientacion-registro strong { color: #fff; }
+  html[data-theme="dark"] .orientacion-registro p { color: #C5CDD2; }
   .aviso-bloqueo { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 14px; border-radius: 12px; background: #FEF2F2; border: 1.5px solid #DC2626; color: #7F1D1D; font-size: .92rem; line-height: 1.45; }
   .aviso-bloqueo svg { flex: none; margin-top: 2px; }
   .aviso-bloqueo strong { display: block; font-size: .98rem; margin-bottom: 4px; }
@@ -637,6 +644,11 @@
       <span id="k-bloqueo-anuncio" class="sr-only" role="status" aria-live="polite"></span>
       <button id="k-boton" class="principal espacio-sup" type="submit">Verificar e ingresar</button>
       <p class="link-alterno">¿No recibiste el código? <button id="k-reenviar" class="enlace" type="button">Reenviar código</button> · <button id="k-cambiar" class="enlace" type="button">Usar otro correo</button></p>
+      <div id="k-orientacion-registro" class="orientacion-registro oculto" aria-labelledby="k-ori-titulo">
+        <strong id="k-ori-titulo">¿Es tu primera vez en Soporte Trilce?</strong>
+        <p>Si todavía no tienes una cuenta, debes registrarte antes de iniciar sesión.</p>
+        <button id="k-crear-cuenta" class="secundario" type="button">Crear una cuenta</button>
+      </div>
     </form>
   </section>
 
@@ -1558,7 +1570,11 @@ function mostrarRegistro() {
 function mostrarCodigoPaso(correo, mensajeNeutro, origen, bloqueadoSeg = 0) {
   correoPendienteOTP = correo;
   origenOTP = origen || "correo-paso";
-  $("k-aviso").textContent = (mensajeNeutro || "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado") + " (" + correo + ")";
+  const msgDefecto = origenOTP === "registro-paso"
+    ? "Si tu correo es válido, te enviamos un código de verificación para completar tu registro. Revisa tu bandeja de entrada y correo no deseado."
+    : "Si tu correo está registrado y habilitado, te enviamos un código de verificación. Revisa tu bandeja de entrada y correo no deseado.";
+  $("k-aviso").textContent = (mensajeNeutro || msgDefecto) + " (" + correo + ")";
+  $("k-orientacion-registro").classList.toggle("oculto", origenOTP !== "correo-paso");
   $("k-codigo").value = "";
   $("k-recordarme").checked = false;
   ponerErrorCampo("k-codigo", "k-codigo-error", "");
@@ -1599,6 +1615,15 @@ $("k-cambiar").addEventListener("click", () => {
   $("k-reenvio-feedback").classList.add("oculto");
   detenerEsperaReenvio();
   mostrarCorreo(true);
+});
+$("k-crear-cuenta").addEventListener("click", () => {
+  correoPendienteOTP = "";
+  $("k-codigo").value = "";
+  $("k-aviso").textContent = "";
+  $("k-reenvio-feedback").classList.add("oculto");
+  detenerEsperaReenvio();
+  detenerBloqueoOTP();
+  mostrarRegistro();
 });
 $("k-codigo").addEventListener("input", () => {
   const soloDig = $("k-codigo").value.replace(/\D+/g, "").slice(0, 6);
