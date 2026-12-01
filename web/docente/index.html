@@ -2,624 +2,335 @@
 <html lang="es" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <script>try { var _t = localStorage.getItem("tema_visual"); if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
 <title>Reportar un problema · Soporte Trilce</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #FFFFFF;
-    --surface: #FFFFFF;
-    --ink: #373B3F;
-    --muted: #6B7178;
-    --brand: #E85D35;
-    --brand-ink: #ffffff;
-    --brand-dark: #C14622;
-    --brand-strong: #C94420;
-    --brand-soft: #FDEEE8;
-    --aqua: #82B8C2;
-    --aqua-soft: #EAF4F6;
-    --aqua-ink: #2F6A77;
-    --line: #E3E7EB;
-    --warn: #b45309;
-    --err: #c0392b;
-    --ok: #1d8a4a;
-    --radius: 20px;
-    --sombra: 0 6px 22px rgba(55,59,63,.07), 0 1px 3px rgba(55,59,63,.05);
+    --fondo: #C3C6CD; --ink: #2E3135; --muted: #6B7178; --line: rgba(55,59,63,.16);
+    --brand: #E85D35; --brand-strong: #C94420; --brand-dark: #A93A1B; --brand-soft: #FDEEE8; --aqua-ink: #2F6A77;
+    --ok: #1d8a4a; --err: #c0392b;
+    --campo: rgba(255,255,255,.78); --panel: rgba(255,255,255,.7);
+    --t1: #EDEEF0; --t2: #F6ECE5; --t3: #FAD6C0;
+  }
+  html[data-theme="dark"] {
+    --fondo: #0b0b0d; --ink: #F4F6F8; --muted: #A9B3BA; --line: rgba(255,255,255,.16);
+    --campo: rgba(255,255,255,.07); --panel: rgba(255,255,255,.06);
+    --t1: #1b1c20; --t2: #261d19; --t3: #3a2218; --brand-soft: rgba(232,93,53,.16); --brand-dark: #FFB59C; --aqua-ink: #9ED0DA;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--bg); }
-  #fondo-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; pointer-events: none; }
-  #fondo-velo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(255,248,242,.86), rgba(255,248,242,.80)); }
-  .ayuda-pie { max-width: 560px; margin: 8px auto 0; padding: 0 20px 36px; text-align: center; color: var(--muted); font-size: .92rem; }
-  body {
-    margin: 0; background: transparent; color: var(--ink);
-    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    line-height: 1.5; font-size: 16px;
-  }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--fondo); }
+  body { margin: 0; color: var(--ink); background: var(--fondo); font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5; }
   .oculto { display: none !important; }
-  main { max-width: 480px; margin: 0 auto; padding: 16px 16px 140px; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
-  /* ---------- Cabecera ---------- */
-  .banda { background: var(--brand); color: #fff; }
-  .marca { display: flex; align-items: center; gap: 10px; max-width: 480px; margin: 0 auto; padding: 16px; }
-  .marca-icono { width: 38px; height: 38px; border-radius: 12px; background: #fff; color: var(--brand); display: grid; place-items: center; flex: none; }
-  .marca b { font-weight: 800; letter-spacing: -.01em; }
-  .marca span { opacity: .92; font-size: .88rem; display: block; line-height: 1.2; }
-
-  /* ---------- Piezas comunes ---------- */
-  .bloque { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; scroll-margin-top: 12px; }
-  .bloque.entra { animation: entra .35s ease-out; }
-  @keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  h2 { margin: 0 0 12px; font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
-  .aviso { color: var(--muted); font-size: .9rem; margin: 0; }
-  .error { color: var(--err); font-weight: 600; margin: 0 0 12px; }
-
-  .pasos { display: flex; gap: 6px; margin: 0 0 14px; }
-  .pasos span { flex: 1; height: 6px; border-radius: 999px; background: var(--line); transition: background .25s; }
-  .pasos span.listo { background: var(--brand); }
-
-  label.campo { display: block; font-size: .9rem; font-weight: 700; margin: 0 0 6px; }
-  label.campo + input, label.campo + textarea { margin-bottom: 0; }
-  textarea, input[type="email"], input[type="text"], input[type="password"] {
-    width: 100%; font: inherit; color: var(--ink); background: var(--surface);
-    border: 1.5px solid var(--line); border-radius: 12px; padding: 13px 14px;
+  /* ---------- Tarjeta principal ---------- */
+  .lienzo { padding: 24px; }
+  .tarjeta {
+    max-width: 1180px; min-height: calc(100vh - 48px); min-height: calc(100svh - 48px); margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 24px; padding: 24px;
+    border-radius: 44px; background: linear-gradient(155deg, var(--t1) 0%, var(--t2) 55%, var(--t3) 100%);
+    box-shadow: 0 40px 80px rgba(30,32,40,.22);
   }
-  textarea:focus, input[type="email"]:focus, input[type="text"]:focus, input[type="password"]:focus { outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent); border-color: var(--brand); }
+  .izq { display: flex; flex-direction: column; min-width: 0; padding: 8px 8px 0 16px; }
+  .cab { display: flex; align-items: center; gap: 12px; }
+  .pildora { border: 1px solid var(--ink); border-radius: 999px; padding: 8px 24px; font-size: 1.35rem; font-weight: 300; letter-spacing: .01em; }
+  #sub-marca { color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tema-toggle { margin-left: auto; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--campo); color: var(--brand-dark); cursor: pointer; }
+  .tema-toggle svg { width: 19px; height: 19px; }
+  .icono-luna { display: none; }
+  html[data-theme="dark"] .icono-sol { display: none; }
+  html[data-theme="dark"] .icono-luna { display: block; }
+
+  main { flex: 1; width: 100%; max-width: 400px; margin: 0 auto; padding: 40px 0 16px; display: flex; flex-direction: column; justify-content: center; }
+  .bloque { margin-bottom: 26px; scroll-margin-top: 16px; }
+  .bloque.entra { animation: entra .35s ease-out; }
+  @keyframes entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 28px; padding: 22px; }
+  h2 { margin: 0 0 6px; font-size: 1.7rem; font-weight: 300; letter-spacing: -.01em; text-align: center; line-height: 1.2; }
+  .bloque > h2 { font-size: 1.45rem; margin-bottom: 14px; }
+  .aviso { color: var(--muted); font-size: .95rem; margin: 0 0 22px; text-align: center; }
+  .error { color: var(--err); font-weight: 500; font-size: .92rem; margin: 10px 0 0; text-align: center; }
+  html[data-theme="dark"] .error { color: #FFB4A8; }
+
+  /* ---------- Campos tipo píldora ---------- */
+  label.campo, .etiqueta { display: block; margin: 16px 0 6px 22px; font-size: .85rem; color: var(--muted); font-weight: 400; }
+  .dos label.campo { margin-top: 0; }
+  textarea, input[type="email"], input[type="text"] {
+    width: 100%; font: inherit; color: var(--ink); background: var(--campo); border: 1.5px solid transparent;
+    border-radius: 999px; padding: 0 22px; height: 56px;
+  }
+  textarea { height: auto; padding: 16px 20px; border-radius: 26px; resize: vertical; }
+  textarea:focus, input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dos > div { min-width: 0; }
   .espacio-sup { margin-top: 18px; }
 
-  /* ---------- Piso: botones redondos ---------- */
-  .pisos { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* ---------- Botones ---------- */
+  button.principal, button.secundario { width: 100%; min-height: 56px; border-radius: 999px; font: inherit; font-size: 1.05rem; font-weight: 500; cursor: pointer; transition: transform .15s, background-color .15s; }
+  button.principal { border: 0; background: var(--brand-strong); color: #fff; }
+  button.principal:hover:not(:disabled) { background: #D44A24; transform: translateY(-1px); }
+  button.principal:disabled { opacity: .6; cursor: not-allowed; }
+  button.secundario { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+  button.secundario:hover { background: var(--campo); }
+  button.enlace { background: none; border: 0; padding: 0; color: var(--brand-dark); font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; }
+  button.atras { display: block; margin: 0 0 12px; text-decoration: none; font-size: .92rem; color: var(--muted); }
+  button.atras:hover { color: var(--brand-dark); }
+  .acciones-fila { margin-top: 14px; }
+
+  /* ---------- Sesión y progreso ---------- */
+  .barra-sesion { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 18px; padding: 10px 16px 10px 20px; border-radius: 999px; background: var(--campo); }
+  .barra-sesion small { display: block; color: var(--muted); font-size: .75rem; line-height: 1.2; }
+  .barra-sesion b { font-weight: 500; font-size: .92rem; overflow-wrap: anywhere; }
+  .barra-sesion .enlace { font-size: .85rem; flex: none; }
+  .pasos { display: flex; gap: 6px; margin: 0 0 26px; }
+  .pasos span { flex: 1; height: 4px; border-radius: 999px; background: var(--line); transition: background .25s; }
+  .pasos span.listo { background: var(--brand); }
+
+  /* ---------- Piso / aula ---------- */
+  .pisos { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .piso { position: relative; }
-  .piso input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
-  .piso span {
-    display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; border: 1.5px solid var(--line);
-    font-weight: 800; font-size: 1.1rem; transition: background .15s, color .15s, border-color .15s, transform .1s;
-  }
-  .piso input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .piso input:active + span { transform: scale(.94); }
+  .piso input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .piso span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--campo); border: 1px solid var(--line); font-weight: 500; font-size: 1.05rem; transition: background .15s, color .15s, border-color .15s; }
+  .aulas .piso span { width: auto; min-width: 62px; padding: 0 16px; border-radius: 999px; }
+  .piso input:checked + span { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
   .piso input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
 
-  .aulas .piso span { width: auto; min-width: 58px; padding: 0 14px; border-radius: 999px; }
-  button.atras { margin: 0 0 10px; text-decoration: none; display: inline-block; }
-  @media (max-width: 360px) { .dos { grid-template-columns: 1fr; } }
-
-  /* ---------- Equipos: mosaicos ---------- */
+  /* ---------- Equipos ---------- */
   .equipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .equipo { position: relative; }
-  .equipo input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
-  .equipo span {
-    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px 14px;
-    border: 1.5px solid var(--line); border-radius: 16px; font-weight: 800;
-    transition: background .15s, border-color .15s, transform .1s, color .15s;
-  }
-  .equipo svg { color: var(--brand); transition: color .15s; }
-  .equipo input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .equipo input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .equipo span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 8px 16px; border: 1px solid var(--line); border-radius: 26px; background: var(--campo); font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
+  .equipo svg { color: #4F8F9C; }
+  .equipo input:checked + span { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
   .equipo input:checked + span svg { color: #fff; }
-  .equipo input:active + span { transform: scale(.96); }
   .equipo input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
 
-  /* ---------- Fallas ---------- */
+  /* ---------- Opciones (sede, clase, falla) ---------- */
   .opciones { display: grid; gap: 8px; }
-  .opcion {
-    position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 14px;
-    border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; font-weight: 700;
-    transition: border-color .15s, background .15s;
-  }
-  .opcion input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
-  .punto { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; transition: border-color .15s, background .15s; }
+  .opcion { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--campo); cursor: pointer; transition: border-color .15s, background .15s; }
+  .opcion input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .punto { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; }
   .punto::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; transform: scale(0); transition: transform .15s; }
   .opcion:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
   .opcion:has(input:checked) .punto { border-color: var(--brand); background: var(--brand); }
   .opcion:has(input:checked) .punto::after { transform: scale(1); }
   .opcion:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 
-  /* ---------- Botón fijo ---------- */
-  .barra-envio {
-    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
-  }
-  .barra-envio > div { max-width: 480px; margin: 0 auto; }
-  button.principal {
-    width: 100%; min-height: 54px; border: 0; border-radius: 14px; background: var(--brand); color: var(--brand-ink);
-    font: inherit; font-size: 1.02rem; font-weight: 800; cursor: pointer;
-  }
-  button.principal:hover:not(:disabled) { filter: brightness(1.06); }
-  button.principal:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  button.principal:disabled { opacity: .6; cursor: not-allowed; }
-  button.secundario { width: 100%; min-height: 48px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-  .barra-envio .error { margin-bottom: 8px; font-size: .92rem; }
+  /* ---------- Barra de envío (pegada abajo de la columna) ---------- */
+  .barra-envio { position: sticky; bottom: 12px; z-index: 5; padding: 10px; border-radius: 32px; background: color-mix(in srgb, var(--t2) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .barra-envio .error { margin: 0 0 8px; }
 
-  /* ---------- Cargando ---------- */
-  .carga { display: flex; align-items: center; gap: 14px; }
+  /* ---------- Carga y estado ---------- */
+  .carga { display: flex; align-items: center; justify-content: center; gap: 14px; }
   .giro { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brand); animation: gira .9s linear infinite; flex: none; }
   @keyframes gira { to { transform: rotate(360deg); } }
+  .nota-final { text-align: center; padding: 28px 20px; border-radius: 28px; background: var(--brand-soft); border: 1px solid var(--line); margin-bottom: 14px; }
+  .nota-final h2 { font-size: 1.5rem; margin-bottom: 8px; }
 
-  /* ---------- Seguimiento ---------- */
-  .mensaje { border-radius: var(--radius); padding: 22px 20px; margin-bottom: 14px; background: var(--brand-soft); border: 1px solid var(--line); }
-  .mensaje.en_atencion, .mensaje.en_camino, .mensaje.solucionando { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .mensaje.resuelto { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .mensaje-icono { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 14px; background: #fff; color: var(--brand); }
-  .mensaje.resuelto .mensaje-icono { color: var(--ok); }
-  .mensaje h1 { margin: 0 0 6px; font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
-  .mensaje p { margin: 0; font-size: 1.05rem; font-weight: 600; }
-  .vivo { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .85rem; margin: 0 0 14px; font-weight: 600; }
-  .vivo i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: late 1.6s ease-in-out infinite; }
-  .vivo.perdido i { background: var(--warn); animation: none; }
-  @keyframes late { 50% { opacity: .3; } }
-  .linea { list-style: none; margin: 0; padding: 0; }
-  .linea li { position: relative; padding: 0 0 22px 36px; color: var(--muted); }
-  .linea li:last-child { padding-bottom: 0; }
-  .linea li::before { content: ""; position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); }
-  .linea li::after { content: ""; position: absolute; left: 10px; top: 28px; bottom: 2px; width: 2px; background: var(--line); }
-  .linea li:last-child::after { display: none; }
-  .linea li.hecho, .linea li.actual { color: var(--ink); }
-  .linea li.hecho::before { background: var(--brand); border-color: var(--brand); }
-  .linea li.hecho::after { background: var(--brand); }
-  .linea li.verde::before { background: var(--ok); border-color: var(--ok); }
-  .linea li.verde b { color: var(--ok); }
-  .linea li.actual::before { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 22%, transparent); }
-  .linea b { display: block; font-weight: 700; }
-  .linea small { color: var(--muted); font-size: .86rem; }
-  dl.ficha { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: .94rem; }
-  dl.ficha dt { color: var(--muted); }
-  dl.ficha dd { margin: 0; font-weight: 700; }
-  .separador { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+  .ayuda-pie { color: var(--muted); font-size: .85rem; margin: 0; padding: 16px 0 8px; }
+  .ayuda-pie .linea-pie { max-width: 400px; margin: 0 auto; }
 
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .bloque.entra, .vivo i, .giro { animation: none; }
-    * { transition: none !important; }
-  }
-  .banda .marca { justify-content: space-between; }
-  .banda .marca > div:nth-child(2) { margin-right: auto; }
-  .btn-banda { border: 1.5px solid rgba(255,255,255,.75); background: transparent; color: #fff; border-radius: 12px; padding: 8px 14px; min-height: 40px; font: inherit; font-weight: 700; cursor: pointer; }
-  .btn-banda:hover { background: rgba(255,255,255,.16); border-color: #fff; }
-  .btn-banda:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  .reporte-cab { margin: 0 0 12px; }
-  .reporte-cab b { display: block; font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
-  .reporte-cab span { color: var(--muted); font-size: .9rem; }
-  .barra-sesion { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
-  .barra-sesion h2 { margin: 0; font-size: 1.2rem; }
-  .barra-sesion small { color: var(--muted); display: block; font-weight: 600; font-size: .85rem; }
-  .acciones-fila { display: grid; gap: 10px; margin-top: 4px; }
-  button.enlace { background: none; border: 0; padding: 0; color: var(--brand-dark); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
-  .nota-final { background: var(--brand-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 14px 0; font-weight: 600; }
-  .vacio { text-align: center; color: var(--muted); padding: 30px 10px; font-weight: 600; }
-  .grupo-correo { display: flex; align-items: stretch; }
-  .grupo-correo input { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; min-width: 0; flex: 1; }
-  .grupo-correo .sufijo { display: flex; align-items: center; padding: 0 12px; background: var(--brand-soft); color: var(--brand-dark); font-weight: 700; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; white-space: nowrap; font-size: .95rem; }
-  .grupo-correo:focus-within .sufijo { border-color: var(--brand); }
-  .grupo-correo select.sufijo { width: auto; min-height: 0; cursor: pointer; padding-right: 8px; appearance: auto; }
-  #correo-aviso, #e-correo-aviso { margin: 6px 0 0; font-size: .88rem; }
-  #acceso label.campo { margin-top: 16px; }
-  #acceso .dos label.campo, #form-login > label.campo:first-child { margin-top: 0; }
-  #acceso .error { margin: 10px 0 0; }
-  .tabs { display: flex; gap: 6px; padding: 4px; background: var(--brand-soft); border-radius: 12px; margin-bottom: 16px; }
-  .tab { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--brand-dark); font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer; }
-  .tab.activa { background: var(--brand); color: #fff; }
-  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .dos > div { min-width: 0; }
-  .grupo-clave { position: relative; }
-  .grupo-clave input { padding-right: 92px !important; }
-  .ojo { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--brand-soft); color: var(--brand-dark); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
-  .reglas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: .86rem; color: var(--muted); }
-  .reglas li::before { content: "○ "; }
-  .reglas li.ok { color: #1E9E57; font-weight: 700; }
-  .reglas li.ok::before { content: "✓ "; }
-  #correo-paso label.campo { margin-top: 0; }
-  #bloque-nombre .dos label.campo { margin-top: 0; }
-  #correo-paso .error { margin: 10px 0 0; }
-  /* ---------- Ayudas visuales (heurísticas 1, 5, 6, 10) ---------- */
-  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-  .hero { display: none; }
-  .paso-etiqueta { margin: 0 0 8px; font-size: .88rem; font-weight: 800; color: var(--aqua-ink); }
-  .pista { margin: 8px 0 0; font-size: .85rem; color: var(--muted); }
-  .ayuda { max-width: 480px; margin: 6px auto 0; text-align: center; font-size: .88rem; color: var(--muted); }
-
-  /* ---------- Fondo blanco animado (Vanta DOTS) + halo de luz detrás del formulario ---------- */
-  html { background: var(--bg); }
-   .halo {
-    position: fixed; z-index: 1; left: 50%; top: 52%; width: min(1000px, 140vw); height: min(760px, 100vh);
-    transform: translate(-50%, -50%); pointer-events: none; filter: blur(34px);
-    background:
-      radial-gradient(ellipse 46% 46% at 50% 50%, rgba(232,93,53,.10), rgba(232,93,53,0) 72%),
-      radial-gradient(ellipse 28% 30% at 66% 38%, rgba(130,184,194,.14), rgba(130,184,194,0) 70%);
-  }
-  .banda { z-index: 3; }
-
-  /* Foto de la marca (reemplaza el icono de la llave) */
-  .marca-icono { width: 54px; height: 54px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(255,255,255,.9); background: #fff; }
-  .marca-icono img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-  /* ---------- Formulario al centro de la pantalla ---------- */
-  main { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: calc(100vh - 70px); min-height: calc(100svh - 70px); }
-  main::before, main::after { content: ""; flex: 1 0 0; }
-  main > * { flex: none; }
-  /* cuando ya hay varios pasos, el formulario fluye desde arriba para que nada salte al avanzar */
-  main:has(#paso-lugar:not(.oculto))::before { flex: 0 0 0; }
-
-  /* ---------- Tema claro: tarjetas de cristal esmerilado, minimalistas ---------- */
-  .bloque {
-    position: relative; padding: clamp(20px, 4vw, 34px); color: var(--ink);
-    background: rgba(255,255,255,.78); border: 1px solid rgba(232,93,53,.30); border-radius: 24px;
-    -webkit-backdrop-filter: blur(16px) saturate(130%); backdrop-filter: blur(16px) saturate(130%);
-    box-shadow: 0 20px 50px rgba(55,59,63,.10), 0 0 36px rgba(232,93,53,.06), inset 0 1px 0 rgba(255,255,255,.9);
-  }
-  .bloque::before { display: none; }
-  /* leve subrayado naranja */
-  .bloque::after { content: ""; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 2px; border-radius: 2px; pointer-events: none;
-    background: linear-gradient(90deg, rgba(232,93,53,0), #E85D35, rgba(232,93,53,0)); }
-  h2 { color: var(--ink); font-weight: 700; }
-  .equipo svg { color: #4F8F9C; }
-  .piso input:checked + span, .equipo input:checked + span { box-shadow: none; }
-
-  /* Botones: uno principal sólido, el resto discreto */
-  button.principal { background: var(--brand-strong); box-shadow: none; border-radius: 14px; min-height: 52px; font-size: 1.05rem; letter-spacing: .01em; }
-  button.principal:hover:not(:disabled) { background: #D44A24; filter: none; }
-  button.secundario { background: #fff; border: 1.5px solid #D5DBE0; color: var(--ink); border-radius: 14px; }
-  button.secundario:hover { background: #F6F7F9; }
-
-  /* Textos que quedan sobre el fondo de puntos (se les da un halo blanco para que se lean) */
-  .paso-etiqueta, .ayuda { text-shadow: 0 0 8px #fff, 0 0 3px #fff; }
-  .barra-envio { z-index: 20; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid rgba(232,93,53,.25); }
-
-  /* ---------- Cabecera de borde a borde: naranja suave y minimalista ---------- */
-  .banda {
-    position: relative; z-index: 3; overflow: hidden; color: var(--ink);
-    width: 100%; max-width: none; margin: 0;
-    background: linear-gradient(120deg, rgba(232,93,53,.26) 0%, rgba(232,93,53,.09) 100%);
-    border: 0; border-bottom: 1px solid rgba(232,93,53,.5); border-radius: 0 0 20px 20px;
-    box-shadow: 0 10px 30px rgba(232,93,53,.12);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  }
-  .banda::before, .banda::after { display: none; }
-  .marca { max-width: 1120px; margin: 0 auto; gap: 12px; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
-  .marca > div:nth-child(2) { min-width: 0; }
-  .marca-icono { width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(232,93,53,.35); box-shadow: none; }
-  .marca b { font-size: 1rem; font-weight: 700; letter-spacing: 0; color: var(--ink); }
-  .marca span { font-size: .85rem; font-weight: 500; color: #4B5157; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- Panel derecho: foto del colegio ---------- */
+  .der { position: sticky; top: 24px; align-self: start; height: calc(100vh - 96px); height: calc(100svh - 96px); min-height: 460px; border-radius: 34px; overflow: hidden; background: linear-gradient(150deg, #F4B79D 0%, #E85D35 55%, #A93A1B 100%); }
+  .der img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .der::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.28), rgba(0,0,0,0) 45%); pointer-events: none; }
+  .chip { position: absolute; z-index: 2; border-radius: 20px; font-size: .85rem; }
+  .chip b { display: block; font-weight: 500; font-size: .95rem; }
+  .chip-top { top: 22px; left: 22px; max-width: 250px; padding: 12px 16px; background: #FFC8AE; color: #2E3135; }
+  .chip-top span { opacity: .8; }
+  .chip-etapas { left: 22px; right: 22px; bottom: 132px; display: flex; justify-content: space-between; padding: 14px 18px; background: rgba(255,255,255,.28); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; font-weight: 500; }
+  .chip-etapas i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fff; margin-right: 8px; opacity: .85; }
+  .chip-equipos { left: 22px; bottom: 22px; padding: 14px 18px; background: #fff; color: #2E3135; min-width: 250px; }
+  .chip-equipos div { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .chip-equipos em { font-style: normal; font-size: .8rem; padding: 3px 12px; border-radius: 999px; background: var(--brand-soft); color: #A93A1B; font-weight: 500; }
+  html[data-theme="dark"] .chip-equipos em { color: #A93A1B; background: #FDEEE8; }
 
   /* ---------- Responsive ---------- */
-  @media (max-width: 380px) {
-    .dos { grid-template-columns: 1fr; }
-    .marca b { font-size: .95rem; }
+  @media (max-width: 900px) {
+    .lienzo { padding: 12px; }
+    .tarjeta { grid-template-columns: 1fr; padding: 16px; border-radius: 32px; gap: 8px; min-height: calc(100svh - 24px); }
+    .izq { padding: 4px 4px 0; }
+    .der { display: none; }
+    main { padding-top: 28px; }
   }
-  @media (min-width: 600px) and (max-width: 959px) {
-    main, .barra-envio > div, .ayuda { max-width: 560px; }
-  }
-  @media (min-width: 960px) {
-    .banda { position: absolute; top: 0; left: 0; right: 0; }
-    .marca { padding: 16px 32px; }
-    .marca-icono { width: 48px; height: 48px; border-radius: 14px; }
-    .hero { display: block; position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); right: calc(max(32px, (100vw - 1120px) / 2 + 32px) + 88px); }
-    .hero h1, .hero p { display: none; }
-    .hero ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
-    .hero li { background: rgba(255,255,255,.75); border: 1px solid rgba(232,93,53,.3); color: var(--ink); font-weight: 600; font-size: .82rem; padding: 7px 14px; border-radius: 999px; white-space: nowrap; }
-    main { max-width: 600px; min-height: 100vh; padding: clamp(96px, 14vh, 120px) 24px; }
-    .barra-envio > div { max-width: 552px; }
-    .bloque h2 { font-size: 1.35rem; }
-  }
-  @media (min-width: 1500px) {
-    main { max-width: 660px; }
-    .barra-envio > div { max-width: 612px; }
-  }
-
-  /* Interruptor minimalista de tema */
-  .tema-toggle { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-left: auto; border: 1px solid rgba(55,59,63,.16); border-radius: 50%; background: rgba(255,255,255,.72); color: var(--brand-dark); cursor: pointer; transition: transform .2s ease, background-color .2s ease, border-color .2s ease; }
-  .tema-toggle:hover { transform: rotate(-10deg) scale(1.05); background: #fff; border-color: var(--brand); }
-  .tema-toggle:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
-  .tema-toggle svg { width: 19px; height: 19px; }
-  .icono-luna { display: none; }
-  .bloque, .banda, .barra-envio { transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
- background-color .3s ease, border-color .3s ease, color .3s ease; }
-  @media (min-width: 960px) and (max-width: 1099px) { .hero { display: none; } }
-
-  /* ---------- Modo oscuro (se activa con el botón sol / luna) ---------- */
-  html[data-theme="dark"]{ --bg: #000000; --ink: #F4F6F8; --muted: #A9B3BA; --line: rgba(255,255,255,.16); color-scheme: dark; }
-  html[data-theme="dark"] .halo { background:
-      radial-gradient(ellipse 46% 46% at 50% 50%, rgba(232,93,53,.16), rgba(232,93,53,0) 72%),
-      radial-gradient(ellipse 28% 30% at 66% 38%, rgba(130,184,194,.12), rgba(130,184,194,0) 70%); }
-  html[data-theme="dark"] .bloque { background: rgba(255,255,255,.06); border-color: rgba(232,93,53,.34);
-    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
-    box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 0 44px rgba(232,93,53,.07), inset 0 1px 0 rgba(255,255,255,.08); }
-  html[data-theme="dark"] label.campo { color: #E6EBEE; }
-  html[data-theme="dark"] textarea, html[data-theme="dark"] input[type="email"], html[data-theme="dark"] input[type="text"], html[data-theme="dark"] input[type="password"] { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #fff; }
-  html[data-theme="dark"] textarea::placeholder, html[data-theme="dark"] input::placeholder { color: rgba(255,255,255,.55); }
-  html[data-theme="dark"] textarea:focus, html[data-theme="dark"] input[type="email"]:focus, html[data-theme="dark"] input[type="text"]:focus, html[data-theme="dark"] input[type="password"]:focus { background: rgba(255,255,255,.1); border-color: var(--brand); outline: 3px solid rgba(232,93,53,.3); }
-  html[data-theme="dark"] input:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; box-shadow: 0 0 0 1000px #1b1d20 inset; }
-  html[data-theme="dark"] .grupo-correo .sufijo { background: rgba(130,184,194,.14); color: #BFE3EA; border-color: rgba(255,255,255,.2); }
-  html[data-theme="dark"] select.sufijo option { background: #17191c; color: #fff; }
-  html[data-theme="dark"] .piso span, html[data-theme="dark"] .equipo span, html[data-theme="dark"] .opcion { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.16); color: #fff; }
-  html[data-theme="dark"] .piso input:not(:checked):hover + span, html[data-theme="dark"] .equipo input:not(:checked):hover + span, html[data-theme="dark"] .opcion:hover { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.09); }
-  html[data-theme="dark"] .piso input:checked + span, html[data-theme="dark"] .equipo input:checked + span { background: var(--brand-strong); border-color: var(--brand-strong); }
-  html[data-theme="dark"] .equipo svg { color: #82B8C2; }
-  html[data-theme="dark"] .equipo input:checked + span svg { color: #fff; }
-  html[data-theme="dark"] .opcion:has(input:checked) { border-color: var(--brand); background: rgba(232,93,53,.16); }
-  html[data-theme="dark"] .punto { border-color: rgba(255,255,255,.4); }
-  html[data-theme="dark"] .opcion:has(input:checked) .punto { border-color: var(--brand); background: var(--brand); }
-  html[data-theme="dark"] button.principal:focus-visible { outline-color: #fff; }
-  html[data-theme="dark"] button.secundario { background: transparent; border-color: rgba(255,255,255,.28); color: #fff; }
-  html[data-theme="dark"] button.secundario:hover { background: rgba(255,255,255,.08); }
-  html[data-theme="dark"] button.enlace { color: #9ED0DA; }
-  html[data-theme="dark"] .barra-sesion { background: rgba(130,184,194,.10); border: 1px solid rgba(130,184,194,.22); }
-  html[data-theme="dark"] .barra-sesion small { color: #9ED0DA; }
-  html[data-theme="dark"] .barra-sesion b { color: #fff; }
-  html[data-theme="dark"] .error { color: #FFB4A8; background: rgba(255,107,87,.12); border-left-color: #FF6B57; }
-  html[data-theme="dark"] .nota-final { background: rgba(130,184,194,.10); border-color: rgba(130,184,194,.25); color: #fff; }
-  html[data-theme="dark"] .giro { border-color: rgba(255,255,255,.2); border-top-color: var(--brand); }
-  html[data-theme="dark"] #ev-pasos span[style*="e6d9cf"] { background: rgba(255,255,255,.22) !important; }
-  html[data-theme="dark"] .paso-etiqueta { color: #82B8C2; }
-  html[data-theme="dark"] .pasos span { background: rgba(255,255,255,.22); }
-  html[data-theme="dark"] .pasos span.listo { background: var(--brand); }
-  html[data-theme="dark"] .paso-etiqueta, html[data-theme="dark"] .ayuda { text-shadow: none; }
-  html[data-theme="dark"] .ayuda { color: #C5CDD2; }
-  html[data-theme="dark"] .barra-envio { background: rgba(8,8,10,.86); border-top-color: rgba(255,255,255,.14); }
-  html[data-theme="dark"] .banda { background: linear-gradient(120deg, rgba(232,93,53,.34) 0%, rgba(232,93,53,.13) 100%); border-bottom-color: rgba(232,93,53,.5);
-    box-shadow: 0 10px 34px rgba(232,93,53,.12), inset 0 1px 0 rgba(255,255,255,.08); }
-  html[data-theme="dark"] .marca-icono { border-color: rgba(255,255,255,.3); }
-  html[data-theme="dark"] .marca span { color: #D0D6DB; }
-  html[data-theme="dark"] .hero li { background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.2); color: #E9EDF0; }
-
-  /* ---------- Splash (gota de pintura) ---------- */
-  .splash { position: fixed; inset: 0; z-index: 9999; background: #000; display: grid; place-items: center; overflow: hidden; transition: opacity .6s ease; }
-  .splash.fuera { opacity: 0; pointer-events: none; }
-  .sp-saltar { position: absolute; z-index: 3; top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.6); background: rgba(0,0,0,.35); backdrop-filter: blur(6px); color: #fff; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
-  .sp-saltar:hover { background: rgba(0,0,0,.55); }
-  .sp-saltar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  .pintura { position: absolute; inset: -25%; z-index: 2; pointer-events: none; filter: url(#goo); }
-  .pintura .gota { position: absolute; left: 50%; top: 50%; width: 52px; height: 66px; margin: -33px 0 0 -26px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: linear-gradient(120deg, #fff 50%, #E85D35 50%); transform: translateY(-120vh); }
-  .pintura .mancha { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: scale(0); }
-  .pintura .salpica { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; transform: scale(0); }
-
-  .ayuda-pie { position: relative; z-index: 2; max-width: 480px; margin: 6px auto 0; padding: 0 20px 36px; text-align: center; font-size: .88rem; color: var(--muted); }
-
-
-  .fondo-matematico { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-  .formula-flotante { position: absolute; bottom: -16vh; white-space: nowrap; font-family: "Manrope", ui-monospace, monospace; font-weight: 700; line-height: 1; color: rgba(232,93,53,.34); opacity: 0; text-shadow: 0 2px 12px rgba(232,93,53,.08); animation: elevar-formula var(--duracion) linear var(--espera) infinite; will-change: transform, opacity; }
-  @keyframes elevar-formula { 0% { transform: translate3d(0,0,0) rotate(-5deg); opacity: 0; } 12% { opacity: .58; } 82% { opacity: .44; } 100% { transform: translate3d(var(--deriva),-125vh,0) rotate(9deg); opacity: 0; } }
-  .bloque { animation: tarjeta-aparece .48s cubic-bezier(.2,.75,.25,1) both; }
-  @keyframes tarjeta-aparece { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  button.principal { transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease; }
-  button.principal:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(201,68,32,.18); }
-  html[data-theme="dark"] .tema-toggle { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); color: #9ED0DA; }
-  html[data-theme="dark"] .tema-toggle:hover { background: rgba(255,255,255,.14); }
-  html[data-theme="dark"] .icono-sol { display: none; }
-  html[data-theme="dark"] .icono-luna { display: block; }
-  html[data-theme="dark"] .formula-flotante { color: rgba(255,157,116,.42) !important; text-shadow: 0 2px 18px rgba(255,157,116,.12); }
-  @media (prefers-reduced-motion: reduce) { .formula-flotante { animation: none; opacity: .18; } .bloque { animation: none; } .tema-toggle, button.principal { transition: none; } }
-
+  @media (max-width: 380px) { .dos { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bloque.entra, .giro { animation: none; } * { transition: none !important; } }
 </style>
 </head>
 <body>
-<!-- Splash: se ve solo si no hay sesión activa -->
-<div id="splash" class="splash">
-  <button id="sp-saltar" class="sp-saltar" type="button" aria-label="Saltar introducción">Saltar</button>
-  <div id="pintura" class="pintura">
-    <i class="gota" id="gota"></i>
+<div class="lienzo">
+<div class="tarjeta">
+
+  <div class="izq">
+    <header class="cab">
+      <span class="pildora">Trilce</span>
+      <span id="sub-marca">Reporta un problema</span>
+      <button id="tema-toggle" class="tema-toggle" type="button" aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar tema">
+        <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <!-- Cargando -->
+      <section id="cargando" class="bloque carga" aria-live="polite">
+        <div class="giro" aria-hidden="true"></div>
+        <p id="msg-cargando" class="aviso" style="margin:0">Conectando con el sistema…</p>
+      </section>
+
+      <!-- Error -->
+      <section id="error" class="bloque oculto">
+        <h2>No se pudo continuar</h2>
+        <p id="msg-error" class="error" style="margin-bottom:12px"></p>
+        <p class="aviso">Si el problema continúa, avisa directamente al área de Soporte.</p>
+      </section>
+
+      <!-- Inicio -->
+      <section id="inicio" class="bloque oculto">
+        <button id="i-volver" class="enlace oculto atras" type="button">← Volver al formulario</button>
+        <h2>Bienvenido</h2>
+        <p class="aviso">Para reportar un problema, primero identifícate.</p>
+        <button id="i-registro" class="principal" type="button">Registrarme</button>
+        <button id="i-login" class="secundario espacio-sup" type="button">Iniciar sesión</button>
+        <p class="aviso" style="margin:18px 0 0;font-size:.85rem">¿Primera vez? Regístrate. ¿Ya tienes cuenta? Inicia sesión solo con tu correo.</p>
+      </section>
+
+      <!-- Registro -->
+      <section id="registro-paso" class="oculto">
+        <form id="form-registro" class="bloque" novalidate autocomplete="on">
+          <button id="r-volver" class="enlace atras" type="button">← Volver</button>
+          <h2>Crea tu cuenta</h2>
+          <p class="aviso">Solo te pedimos lo necesario para avisarte de tu reporte.</p>
+          <div class="dos">
+            <div><label class="campo" for="g-nombre">Nombres</label>
+              <input id="g-nombre" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60"></div>
+            <div><label class="campo" for="g-apellido">Apellidos</label>
+              <input id="g-apellido" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60"></div>
+          </div>
+          <label class="campo" for="g-usuario">Correo</label>
+          <input id="g-usuario" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80">
+          <p id="g-correo-aviso" class="error oculto" role="alert"></p>
+          <p id="g-error" class="error oculto" role="alert"></p>
+          <button id="g-boton" class="principal espacio-sup" type="submit">Crear cuenta</button>
+        </form>
+      </section>
+
+      <!-- Iniciar sesión -->
+      <section id="correo-paso" class="oculto">
+        <form id="form-correo" class="bloque" novalidate autocomplete="on">
+          <button id="c-volver" class="enlace atras" type="button">← Volver</button>
+          <h2>Iniciar sesión</h2>
+          <p class="aviso">Escribe tu correo. Así te avisamos cómo va tu reporte.</p>
+          <label class="campo" for="c-usuario">Correo</label>
+          <input id="c-usuario" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" aria-describedby="c-correo-aviso">
+          <p id="c-correo-aviso" class="error oculto" role="alert"></p>
+          <p id="c-error" class="error oculto" role="alert"></p>
+          <button id="c-boton" class="principal espacio-sup" type="submit">Iniciar sesión</button>
+        </form>
+      </section>
+
+      <!-- Formulario por pasos -->
+      <form id="formulario" class="oculto" novalidate autocomplete="off">
+        <div class="barra-sesion">
+          <div><small>Reportando como</small><b id="bd-correo"></b></div>
+          <button id="bd-salir" class="enlace" type="button">Cambiar correo</button>
+        </div>
+        <section id="bloque-nombre" class="bloque oculto">
+          <h2>Primera vez: ¿cómo te llamas?</h2>
+          <p class="aviso" style="margin-bottom:12px">Hasta 4 nombres y 3 apellidos, solo letras.</p>
+          <div class="dos">
+            <div><label class="campo" for="r-nombre">Nombres</label>
+              <input id="r-nombre" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60"></div>
+            <div><label class="campo" for="r-apellido">Apellidos</label>
+              <input id="r-apellido" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60"></div>
+          </div>
+        </section>
+        <div class="pasos" aria-hidden="true"><span id="pc"></span><span id="p0"></span><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
+
+        <section id="paso-clase" class="bloque">
+          <button class="enlace atras" type="button" data-atras="paso-clase">← Atrás</button>
+          <h2>¿Estás actualmente en clase?</h2>
+          <div class="opciones" id="clase" role="radiogroup" aria-label="¿Estás en clase?">
+            <label class="opcion"><input type="radio" name="clase" value="si"><span class="punto"></span>Sí, estoy en clase</label>
+            <label class="opcion"><input type="radio" name="clase" value="no"><span class="punto"></span>No, no estoy en clase</label>
+          </div>
+        </section>
+
+        <section id="paso-sede" class="bloque oculto">
+          <button class="enlace atras" type="button" data-atras="paso-sede">← Atrás</button>
+          <h2>¿En qué sede estás?</h2>
+          <div class="opciones" id="sedes" role="radiogroup" aria-label="Sede"></div>
+        </section>
+
+        <section id="paso-lugar" class="bloque oculto">
+          <button class="enlace atras" type="button" data-atras="paso-lugar">← Atrás</button>
+          <h2>¿Dónde está el problema?</h2>
+          <p class="etiqueta" style="text-align:center;margin:0 0 8px" id="et-piso">Piso</p>
+          <div class="pisos" role="radiogroup" aria-labelledby="et-piso" id="pisos"></div>
+          <div id="bloque-aula" class="oculto espacio-sup">
+            <p class="etiqueta" style="text-align:center;margin:0 0 8px" id="et-aula">Aula</p>
+            <div class="pisos aulas" role="radiogroup" aria-labelledby="et-aula" id="aulas"></div>
+          </div>
+        </section>
+
+        <section id="paso-equipo" class="bloque oculto">
+          <button class="enlace atras" type="button" data-atras="paso-equipo">← Atrás</button>
+          <h2>Selecciona el equipo</h2>
+          <div class="equipos" id="equipos" role="radiogroup" aria-label="Equipo"></div>
+        </section>
+
+        <section id="paso-falla" class="bloque oculto">
+          <button class="enlace atras" type="button" data-atras="paso-falla">← Atrás</button>
+          <h2 id="titulo-falla">¿Qué le pasa al equipo?</h2>
+          <div class="opciones" id="fallas" role="radiogroup" aria-labelledby="titulo-falla"></div>
+          <div id="bloque-otro" class="oculto espacio-sup">
+            <label class="campo" for="descripcion" style="margin-top:0">Cuéntanos brevemente qué pasa</label>
+            <textarea id="descripcion" rows="3" maxlength="300"></textarea>
+          </div>
+        </section>
+
+        <div id="barra-envio" class="barra-envio oculto">
+          <p id="error-form" class="error oculto" role="alert"></p>
+          <button id="enviar" class="principal" type="submit">Registrar problema</button>
+        </div>
+      </form>
+
+      <!-- Reporte enviado -->
+      <section id="enviado" class="oculto" aria-live="polite">
+        <div class="nota-final">
+          <h2>Recibimos tu reporte</h2>
+          <p style="margin:0 0 6px;font-weight:500">Aquí abajo ves el estado de tu reporte.</p>
+          <p id="enviado-correo" style="margin:0;color:var(--muted)"></p>
+        </div>
+        <div class="bloque panel" id="estado-vivo">
+          <h2 id="ev-titulo" style="font-size:1.15rem;text-align:left;margin:0 0 4px;font-weight:500"></h2>
+          <p id="ev-texto" class="aviso" style="margin:0 0 14px;text-align:left"></p>
+          <ol id="ev-pasos" style="list-style:none;margin:0;padding:0;display:grid;gap:10px"></ol>
+        </div>
+        <div class="acciones-fila"><button id="enviado-otro" class="principal" type="button">Reportar otro problema</button></div>
+      </section>
+    </main>
+
+    <p class="ayuda-pie"><span class="linea-pie" style="display:block">¿Necesitas ayuda? Si algo no funciona o es urgente, avisa directamente al área de Soporte.</span></p>
   </div>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="12" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></svg>
+
+  <!-- Foto del colegio (blog de trilce.edu.pe). Si no carga, prueba "foto-colegio.jpg" junto a este archivo; si tampoco, queda el degradado -->
+  <aside class="der" aria-hidden="true">
+    <img class="foto" src="https://www.trilce.edu.pe/storage/static/images/blog/137_9bxcW6T4o3Eoy9sT_900x650.jpg" alt="" loading="eager" decoding="async" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='foto-colegio.jpg'}else{this.hidden=true}">
+    <div class="chip chip-top"><b>Soporte técnico</b><span>Te avisamos por correo cada vez que cambie tu reporte.</span></div>
+    <div class="chip chip-etapas"><span><i></i>Pendiente</span><span><i></i>En proceso</span><span><i></i>Cerrado</span></div>
+    <div class="chip chip-equipos"><b>Equipos que atendemos</b><div><em>PC</em><em>Impresora</em><em>Proyector</em></div></div>
+  </aside>
+
 </div>
-<script>
-(function () {
-  var sp = document.getElementById("splash");
-  try { if (sessionStorage.getItem("docente_sesion") === "1") { sp.remove(); return; } } catch (_) {}
-  var pint = document.getElementById("pintura");
-  var done = false, pintando = false;
-  document.body.style.overflow = "hidden";
-
-  function salir() {
-    if (done) return; done = true;
-    sp.classList.add("fuera");
-    setTimeout(function () { sp.remove(); document.body.style.overflow = ""; }, 650);
-  }
-  function rnd(a, b) { return a + Math.random() * (b - a); }
-  // una mancha circular que crece desde el punto de impacto (tamaño en vmax: cubre cualquier pantalla)
-  function mancha(color, size, dx, dy, delay, dur) {
-    var m = document.createElement("i"); m.className = "mancha";
-    m.style.background = color;
-    m.style.width = m.style.height = size + "vmax";
-    m.style.margin = (dy - size / 2) + "vmax 0 0 " + (dx - size / 2) + "vmax";
-    pint.appendChild(m);
-    m.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }],
-      { duration: dur, delay: delay, easing: "cubic-bezier(.22,.7,.2,1)", fill: "forwards" });
-  }
-  // una capa de color = una mancha grande + varias que brotan alrededor (el filtro "goo" las une como líquido)
-  function capa(color, retraso) {
-    mancha(color, 200, 0, 0, retraso, 1000);
-    for (var i = 0; i < 6; i++) mancha(color, rnd(110, 160), rnd(-22, 22), rnd(-22, 22), retraso + rnd(0, 220), rnd(800, 1000));
-  }
-  function pintura() {
-    if (pintando || done) return; pintando = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !sp.animate) return salir();
-    var gota = document.getElementById("gota");
-    var caida = gota.animate(
-      [{ transform: "translateY(-120vh) scaleY(1.25)" }, { transform: "translateY(0) scaleY(1.1)" }],
-      { duration: 650, easing: "cubic-bezier(.55,.05,.9,.5)", fill: "forwards" }
-    );
-    caida.onfinish = function () {
-      gota.style.display = "none";
-      // salpicaduras
-      for (var i = 0; i < 7; i++) {
-        var s = document.createElement("i"); s.className = "salpica";
-        s.style.background = i % 2 ? "#fff" : "#E85D35";
-        pint.appendChild(s);
-        var a = (Math.PI * 2 * i) / 7, d = 14 + Math.random() * 14;
-        s.animate(
-          [{ transform: "translate(0,0) scale(0)" }, { transform: "translate(" + Math.cos(a) * d + "vmin," + Math.sin(a) * d + "vmin) scale(" + (.5 + Math.random() * .8) + ")" }],
-          { duration: 800, easing: "cubic-bezier(.2,.75,.2,1)", fill: "forwards" }
-        );
-      }
-      capa("#ffffff", 0);          // primero la pintura blanca...
-      capa("#E85D35", 180);        // ...y justo detrás la naranja, que termina cubriendo todo
-      setTimeout(salir, 1600);     // pantalla toda naranja → se desvanece y aparece la interfaz
-    };
-  }
-  setTimeout(pintura, 400);        // pantalla negra un instante y cae la gota
-  document.getElementById("sp-saltar").addEventListener("click", salir);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") salir(); });   // salir con el teclado
-})();
-</script>
-<div id="fondo-matematico" class="fondo-matematico" aria-hidden="true"></div>
-<div class="halo" aria-hidden="true"></div>
-<header class="banda">
-  <div class="marca">
-    <div class="marca-icono">
-      <img id="marca-foto" src="data:image/png;base64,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" alt="Trilcito, mascota de Colegios Trilce" width="48" height="48" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;document.getElementById('marca-svg').classList.remove('oculto')">
-      <svg id="marca-svg" class="oculto" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
-    </div>
-    <div><b>Soporte técnico</b><span id="sub-marca">Trilce · Reporta un problema</span></div>
-    <button id="tema-toggle" class="tema-toggle" type="button" aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar tema">
-      <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-      <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
-    </button>
-  </div>
-</header>
-<main>
-  <!-- Cargando -->
-  <section id="cargando" class="bloque carga" aria-live="polite">
-    <div class="giro" aria-hidden="true"></div>
-    <p id="msg-cargando" class="aviso">Conectando con el sistema…</p>
-  </section>
-
-  <!-- Error -->
-  <section id="error" class="bloque oculto">
-    <h2>No se pudo continuar</h2>
-    <p id="msg-error" class="error"></p>
-    <p class="aviso">Si el problema continúa, avisa directamente al área de Soporte.</p>
-  </section>
-
-  <!-- Inicio: registrarse o iniciar sesión -->
-  <section id="inicio" class="bloque oculto">
-    <button id="i-volver" class="enlace oculto" type="button" style="margin-bottom:10px">← Volver al formulario</button>
-    <h2>Bienvenido</h2>
-    <p class="aviso" style="margin:0 0 16px">Para reportar un problema, primero identifícate.</p>
-    <button id="i-registro" class="principal" type="button">Registrarme</button>
-    <button id="i-login" class="secundario espacio-sup" type="button">Iniciar sesión</button>
-    <p class="aviso" style="margin:14px 0 0">¿Primera vez? Regístrate. ¿Ya tienes cuenta? Inicia sesión solo con tu correo.</p>
-  </section>
-
-  <!-- Registro: nombres, apellidos, correo y contraseña -->
-  <section id="registro-paso" class="oculto">
-    <form id="form-registro" class="bloque" novalidate autocomplete="on">
-      <button id="r-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
-      <h2>Crea tu cuenta</h2>
-      <div class="dos">
-        <div><label class="campo" for="g-nombre">Nombres</label>
-          <input id="g-nombre" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60"></div>
-        <div><label class="campo" for="g-apellido">Apellidos</label>
-          <input id="g-apellido" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60"></div>
-      </div>
-      <label class="campo" for="g-usuario" style="margin-top:12px">Correo</label>
-      <input id="g-usuario" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80">
-      <p id="g-correo-aviso" class="error oculto" role="alert"></p>
-      <p id="g-error" class="error oculto" role="alert"></p>
-      <button id="g-boton" class="principal espacio-sup" type="submit">Crear cuenta</button>
-    </form>
-  </section>
-
-  <!-- Iniciar sesión: solo el correo de Gmail -->
-  <section id="correo-paso" class="oculto">
-    <form id="form-correo" class="bloque" novalidate autocomplete="on">
-      <button id="c-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
-      <h2>Iniciar sesión</h2>
-      <p class="aviso" style="margin:0 0 14px">Escribe tu correo. Así te avisamos por correo cómo va tu reporte.</p>
-      <label class="campo" for="c-usuario">Correo</label>
-      <input id="c-usuario" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" aria-describedby="c-correo-aviso">
-      <p id="c-correo-aviso" class="error oculto" role="alert"></p>
-      <p id="c-error" class="error oculto" role="alert"></p>
-      <button id="c-boton" class="principal espacio-sup" type="submit">Iniciar sesión</button>
-    </form>
-  </section>
-
-  <!-- Formulario por pasos -->
-  <form id="formulario" class="oculto" novalidate autocomplete="off">
-    <div class="barra-sesion">
-      <div><small>Reportando como</small><b id="bd-correo"></b></div>
-      <button id="bd-salir" class="enlace" type="button">← Cambiar correo</button>
-    </div>
-    <section id="bloque-nombre" class="bloque oculto">
-      <h2>Primera vez: ¿cómo te llamas?</h2>
-      <p class="aviso" style="margin:0 0 10px">Hasta 4 nombres y 3 apellidos, solo letras.</p>
-      <div class="dos">
-        <div><label class="campo" for="r-nombre">Nombres</label>
-          <input id="r-nombre" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60"></div>
-        <div><label class="campo" for="r-apellido">Apellidos</label>
-          <input id="r-apellido" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60"></div>
-      </div>
-    </section>
-    <div class="pasos" aria-hidden="true"><span id="pc"></span><span id="p0"></span><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
-
-    <section id="paso-clase" class="bloque">
-      <button class="enlace atras" type="button" data-atras="paso-clase">← Atrás</button>
-      <h2>¿Estás actualmente en clase?</h2>
-      <div class="opciones" id="clase" role="radiogroup" aria-label="¿Estás en clase?">
-        <label class="opcion"><input type="radio" name="clase" value="si"><span class="punto"></span>Sí, estoy en clase</label>
-        <label class="opcion"><input type="radio" name="clase" value="no"><span class="punto"></span>No, no estoy en clase</label>
-      </div>
-    </section>
-
-    <section id="paso-sede" class="bloque oculto">
-      <button class="enlace atras" type="button" data-atras="paso-sede">← Atrás</button>
-      <h2>¿En qué sede estás?</h2>
-      <div class="opciones" id="sedes" role="radiogroup" aria-label="Sede"></div>
-    </section>
-
-    <section id="paso-lugar" class="bloque oculto">
-      <button class="enlace atras" type="button" data-atras="paso-lugar">← Atrás</button>
-      <h2>¿Dónde está el problema?</h2>
-      <p class="campo" style="font-size:.9rem;font-weight:700;margin:0 0 8px" id="et-piso">Piso</p>
-      <div class="pisos" role="radiogroup" aria-labelledby="et-piso" id="pisos"></div>
-      <div id="bloque-aula" class="oculto espacio-sup">
-        <p class="campo" style="font-size:.9rem;font-weight:700;margin:0 0 8px" id="et-aula">Aula</p>
-        <div class="pisos aulas" role="radiogroup" aria-labelledby="et-aula" id="aulas"></div>
-      </div>
-    </section>
-
-    <section id="paso-equipo" class="bloque oculto">
-      <button class="enlace atras" type="button" data-atras="paso-equipo">← Atrás</button>
-      <h2>Selecciona el equipo</h2>
-      <div class="equipos" id="equipos" role="radiogroup" aria-label="Equipo"></div>
-    </section>
-
-    <section id="paso-falla" class="bloque oculto">
-      <button class="enlace atras" type="button" data-atras="paso-falla">← Atrás</button>
-      <h2 id="titulo-falla">¿Qué le pasa al equipo?</h2>
-      <div class="opciones" id="fallas" role="radiogroup" aria-labelledby="titulo-falla"></div>
-      <div id="bloque-otro" class="oculto espacio-sup">
-        <label class="campo" for="descripcion">Cuéntanos brevemente qué pasa</label>
-        <textarea id="descripcion" rows="3" maxlength="300"></textarea>
-      </div>
-    </section>
-
-    <div id="barra-envio" class="barra-envio oculto">
-      <div>
-        <p id="error-form" class="error oculto" role="alert"></p>
-        <button id="enviar" class="principal" type="submit">Registrar problema</button>
-      </div>
-    </div>
-  </form>
-
-  <!-- Reporte enviado: el estado se ve solo en el correo -->
-  <section id="enviado" class="oculto" aria-live="polite">
-    <div class="nota-final" style="text-align:center;padding:28px 20px">
-      <h2 style="margin:0 0 10px">Recibimos tu reporte</h2>
-      <p style="margin:0 0 6px;font-weight:600">Aquí abajo ves el estado de tu reporte.</p>
-      <p id="enviado-correo" style="margin:0;font-weight:400;color:var(--muted,#5b6670)"></p>
-    </div>
-    <div class="bloque" id="estado-vivo" style="margin-top:14px">
-      <h2 id="ev-titulo" style="margin:0 0 4px;font-size:1.05rem"></h2>
-      <p id="ev-texto" class="aviso" style="margin:0 0 14px"></p>
-      <ol id="ev-pasos" style="list-style:none;margin:0;padding:0;display:grid;gap:10px"></ol>
-    </div>
-    <div class="acciones-fila"><button id="enviado-otro" class="principal" type="button">Reportar otro problema</button></div>
-  </section>
-
-</main>
-<p class="ayuda-pie">¿Necesitas ayuda? Si algo no funciona o es urgente, avisa directamente al área de Soporte.</p>
+</div>
 
 <script>
 // ============================================================
@@ -654,7 +365,7 @@ async function llamar(ruta, opciones = {}, intentos = 4) {
   throw ultimo;
 }
 
-// ---------- correo de Gmail: el docente solo escribe su usuario ----------
+// ---------- correo: el docente escribe su correo completo ----------
 function limpiarCorreo(texto) { return texto.toLowerCase().replace(/\s+/g, ""); }
 const REGEX_CORREO = /^[a-z0-9]+([._-][a-z0-9]+)*@[a-z0-9]+([.-][a-z0-9]+)*\.(com|pe)$/;
 const MSG_CORREO = "Escribe un correo válido que termine en .com o .pe (por ejemplo nombre@gmail.com).";
@@ -663,15 +374,9 @@ function prepararCampoCorreo(idInput, idAviso) {
   input.addEventListener("input", () => { const l = limpiarCorreo(input.value); if (l !== input.value) input.value = l; aviso.classList.add("oculto"); });
   input.addEventListener("blur", () => { input.value = limpiarCorreo(input.value); });
 }
-// Devuelve el correo escrito (en minúsculas y sin espacios)
 function correoCompleto(idInput) { return limpiarCorreo($(idInput).value); }
 
 const json = (o) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
-
-function fechaLocal(iso) {
-  if (!iso) return null;
-  return new Date(iso).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
-}
 
 // ------------------------------------------------------------
 // Iconos de los equipos
@@ -687,7 +392,6 @@ const ICONO_OTRO = SVG('<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.0
 // ------------------------------------------------------------
 // Sesión del docente (se recuerda en este navegador)
 // ------------------------------------------------------------
-// El docente se identifica por su correo; se recuerda en este celular para no pedirlo otra vez
 let identidad = null;
 function leerIdentidad() {
   if (identidad) return identidad;
@@ -760,7 +464,6 @@ function revelar(seccion) {
   const nuevo = seccion.classList.contains("oculto");
   seccion.classList.remove("oculto");
   if (nuevo) { seccion.classList.remove("entra"); void seccion.offsetWidth; seccion.classList.add("entra"); }
-  // esperamos un instante para que el navegador ya haya calculado el nuevo alto de la página
   setTimeout(() => seccion.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
 }
 
@@ -800,7 +503,7 @@ function saltado(id) { return (id === "paso-sede" && qrValido) || (id === "paso-
 function limpiarPaso(id) {
   const q = (sel) => document.querySelectorAll(sel).forEach((x) => { x.checked = false; });
   if (id === "paso-clase") q('input[name="clase"]');
-  if (id === "paso-sede") { q('input[name="sede"]'); if (!qrValido) { sedeId = null; $("sub-marca").textContent = "Trilce"; } }
+  if (id === "paso-sede") { q('input[name="sede"]'); if (!qrValido) { sedeId = null; $("sub-marca").textContent = "Reporta un problema"; } }
   if (id === "paso-lugar" && !aulaQR) { q('input[name="piso"]'); aulaElegida = null; $("aulas").replaceChildren(); $("bloque-aula").classList.add("oculto"); }
   if (id === "paso-equipo") q('input[name="equipo"]');
   if (id === "paso-falla") { q('input[name="falla"]'); $("bloque-otro").classList.add("oculto"); $("descripcion").value = ""; }
@@ -817,13 +520,13 @@ function atras(id) {
   $(previo).scrollIntoView({ behavior: "smooth", block: "start" });
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("button.atras");
+  const b = e.target.closest && e.target.closest("button.atras[data-atras]");
   if (b) atras(b.dataset.atras);
 });
 
 function elegirSede(id, nombre) {
   sedeId = id;
-  $("sub-marca").textContent = "Trilce · " + nombre;
+  $("sub-marca").textContent = nombre;
   pintarPasos();
 }
 
@@ -910,7 +613,6 @@ async function irAlFormulario() {
   mostrar("formulario");
   pintarPasos();
 }
-
 
 $("sedes").addEventListener("change", (e) => {
   elegirSede(Number(e.target.value), e.target.dataset.nombre);
@@ -1035,7 +737,6 @@ $("formulario").addEventListener("submit", async (e) => {
   }
 });
 
-
 // ---------- estado del reporte en vivo (pantalla "Recibimos tu reporte") ----------
 const ETAPAS = [["nuevo", "Pendiente"], ["proceso", "En proceso"], ["cerrado", "Cerrado"]];
 // estados internos -> los 3 que ve el docente
@@ -1054,9 +755,9 @@ function pintarEstado(estado) {
   $("ev-titulo").textContent = t[0]; $("ev-texto").textContent = t[1];
   $("ev-pasos").innerHTML = ETAPAS.map((e, i) => {
     const hecho = i < idx || estado === "resuelto", actual = i === idx && estado !== "resuelto";
-    const col = hecho ? "var(--ok)" : actual ? "var(--brand)" : "#e6d9cf";
-    return '<li style="display:flex;gap:10px;align-items:center;font-weight:' + (actual ? 700 : 500) + ';color:' + (hecho || actual ? "inherit" : "#9a8c82") + '">' +
-      '<span style="width:18px;height:18px;border-radius:50%;background:' + col + ';flex:none;color:#fff;font-size:12px;display:grid;place-items:center">' + (hecho ? "✓" : "") + '</span>' + e[1] + '</li>';
+    const col = hecho ? "var(--ok)" : actual ? "var(--brand)" : "var(--line)";
+    return '<li style="display:flex;gap:10px;align-items:center;font-weight:' + (actual ? 600 : 400) + ';color:' + (hecho || actual ? "inherit" : "var(--muted)") + '">' +
+      '<span style="width:20px;height:20px;border-radius:50%;background:' + col + ';flex:none;color:#fff;font-size:12px;display:grid;place-items:center">' + (hecho ? "✓" : "") + '</span>' + e[1] + '</li>';
   }).join("");
 }
 function seguirEstado(token) {
@@ -1078,7 +779,7 @@ function seguirEstado(token) {
 function actualizarBoton() { $("enviar").textContent = "Registrar problema"; }
 
 // ------------------------------------------------------------
-// Paso 1: correo de Gmail
+// Paso 1: correo
 // ------------------------------------------------------------
 function mostrarInicio() { $("i-volver").classList.toggle("oculto", !(haySesion() && leerIdentidad())); mostrar("inicio"); window.scrollTo({ top: 0 }); }
 function mostrarCorreo() { const id = leerIdentidad(); if (id && !$("c-usuario").value) { $("c-usuario").value = id.correo; } mostrar("correo-paso"); window.scrollTo({ top: 0 }); setTimeout(() => $("c-usuario").focus({ preventScroll: true }), 50); }
@@ -1147,9 +848,7 @@ prepararCampoCorreo("g-usuario", "g-correo-aviso");
   mostrarInicio();
   cargarFormulario();            // se prepara en segundo plano (también despierta el servidor)
 })();
-
 </script>
-
 
 <script>
 (function () {
@@ -1172,39 +871,6 @@ prepararCampoCorreo("g-usuario", "g-correo-aviso");
     aplicar(tema);
     try { localStorage.setItem("tema_visual", tema); } catch (_) {}
   });
-})();
-</script>
-<script>
-(function () {
-  var contenedor = document.getElementById("fondo-matematico");
-  if (!contenedor) return;
-  var formulas = [
-    "a² + b² = c²", "eⁱπ + 1 = 0", "∑ᵢ₌₁ⁿ i = n(n+1)/2", "∫₀¹ x² dx = 1/3",
-    "(x + y)² = x² + 2xy + y²", "limₓ→₀ sin(x)/x = 1", "√(x² + y²)", "f(x) = mx + b",
-    "∇ · E = ρ/ε₀", "π ≈ 3.14159265", "x = (−b ± √(b²−4ac))/2a", "∫ eˣ dx = eˣ + C",
-    "F = ma", "v = d/t", "E = mc²", "∑ₖ₌₀ⁿ rᵏ = (1−rⁿ⁺¹)/(1−r)", "sin²θ + cos²θ = 1",
-    "A = πr²", "V = 4πr³/3", "logₐ(xy) = logₐx + logₐy", "(a−b)² = a²−2ab+b²",
-    "∫ₐᵇ f′(x)dx = f(b)−f(a)", "P(A∪B) = P(A)+P(B)−P(A∩B)", "z = x + iy",
-    "det(A−λI) = 0", "d/dx (xⁿ) = nxⁿ⁻¹", "∮ E · dl = 0", "xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)",
-    "C(n,k) = n!/[k!(n−k)!]", "tan θ = sin θ / cos θ", "y = ax² + bx + c", "∑ 1/n² = π²/6",
-    "H = −∑ pᵢ log pᵢ", "∂u/∂t = α∇²u", "φ = (1+√5)/2", "|a · b| ≤ ‖a‖‖b‖",
-    "∫₋∞∞ e⁻ˣ² dx = √π", "(x−μ)/σ", "λ = hc/E", "aⁿ · aᵐ = aⁿ⁺ᵐ",
-    "(1+x)ⁿ = ∑ C(n,k)xᵏ", "∇²f = 0", "x² − 5x + 6 = 0", "Sₙ = n(a₁+aₙ)/2",
-    "d = √[(x₂−x₁)²+(y₂−y₁)²]", "cos(2θ) = cos²θ − sin²θ", "∫₁ˣ dt/t = ln x"
-  ];
-  var cantidad = window.innerWidth < 600 ? 34 : 56;
-  for (var i = 0; i < cantidad; i++) {
-    var el = document.createElement("span");
-    el.className = "formula-flotante";
-    el.textContent = formulas[Math.floor(Math.random() * formulas.length)];
-    el.style.left = Math.random() * 100 + "%";
-    el.style.setProperty("--duracion", (18 + Math.random() * 24) + "s");
-    el.style.setProperty("--espera", (-Math.random() * 38) + "s");
-    el.style.setProperty("--deriva", (Math.random() * 150 - 75) + "px");
-    el.style.fontSize = (13 + Math.random() * 17) + "px";
-    el.style.color = Math.random() > .58 ? "rgba(232,93,53,.34)" : "rgba(55,59,63,.24)";
-    contenedor.appendChild(el);
-  }
 })();
 </script>
 </body>
