@@ -101,11 +101,14 @@ def notificar_estado(ticket_id: int):
 def calcular_prioridad(cur, tipo_falla_id: int, en_clase: bool):
     """Devuelve (prioridad, plazo_en_minutos) según el SLA."""
     cur.execute(
-        "SELECT te.nombre FROM tipos_falla f JOIN tipos_equipo te ON te.id = f.tipo_equipo_id WHERE f.id = %s",
+        "SELECT te.nombre, f.descripcion FROM tipos_falla f JOIN tipos_equipo te ON te.id = f.tipo_equipo_id WHERE f.id = %s",
         (tipo_falla_id,),
     )
     fila = cur.fetchone()
     prioridad = PRIORIDAD_POR_EQUIPO.get((fila["nombre"] if fila else "").strip().lower(), "media")
+    if fila and fila["nombre"].strip().lower() == "cpu":
+        # Solo las fallas que impiden operar la unidad se equiparan a la PC histórica.
+        prioridad = "critica" if fila["descripcion"].strip().lower() in {"no enciende", "se apaga inesperadamente"} else "media"
     if not en_clase:
         prioridad = BAJAR_PRIORIDAD[prioridad]
     return prioridad, PLAZOS_SLA_MIN[prioridad]
@@ -211,7 +214,8 @@ def salud_db():
 # ------------------------------------------------------------------
 # Página del docente (sin login)
 # ------------------------------------------------------------------
-ORDEN_EQUIPOS = ["PC", "Internet", "Impresora", "Proyector"]
+ORDEN_EQUIPOS = ["Monitor", "CPU", "Impresora", "Proyector", "Internet"]
+EQUIPOS_DOCENTES = {nombre.lower(): nombre for nombre in ORDEN_EQUIPOS}
 
 
 def _catalogo_tipos(cur):
@@ -219,14 +223,22 @@ def _catalogo_tipos(cur):
         """
         SELECT te.id AS tipo_id, te.nombre AS tipo, f.id, f.descripcion, f.es_otro
         FROM tipos_falla f JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
-        WHERE f.activo
+        WHERE f.activo AND lower(trim(te.nombre)) = ANY(%s)
         ORDER BY te.id, f.orden, f.id
-        """
+        """, (list(EQUIPOS_DOCENTES),)
     )
     tipos = {}
     for f in cur.fetchall():
-        t = tipos.setdefault(f["tipo_id"], {"id": f["tipo_id"], "nombre": f["tipo"], "fallas": []})
+        nombre = EQUIPOS_DOCENTES[f["tipo"].strip().lower()]
+        t = tipos.setdefault(f["tipo_id"], {"id": f["tipo_id"], "nombre": nombre, "fallas": []})
         t["fallas"].append({"id": f["id"], "descripcion": f["descripcion"], "es_otro": f["es_otro"]})
+    # Evita ofrecer dos opciones equivalentes cuando ya existe la opción histórica.
+    equivalentes = {"Impresora": ("No imprime / error de impresión", "No imprime"),
+                    "Proyector": ("No se ve la imagen", "No proyecta imagen")}
+    for tipo in tipos.values():
+        par = equivalentes.get(tipo["nombre"])
+        if par and all(any(f["descripcion"] == nombre for f in tipo["fallas"]) for nombre in par):
+            tipo["fallas"] = [f for f in tipo["fallas"] if f["descripcion"] != par[1]]
     return sorted(
         tipos.values(),
         key=lambda t: ORDEN_EQUIPOS.index(t["nombre"]) if t["nombre"] in ORDEN_EQUIPOS else 99,
@@ -759,13 +771,15 @@ def crear_ticket(
         falla = cur.fetchone()
         if not falla:
             raise HTTPException(status_code=400, detail="Falla no válida")
+        if falla["equipo"].strip().lower() not in EQUIPOS_DOCENTES:
+            raise HTTPException(status_code=400, detail="Este equipo no está disponible para nuevos reportes")
 
         desc_limpia = (datos.descripcion or "").strip() or None
         if falla["es_otro"]:
-            if not desc_limpia or len(desc_limpia) < 10 or not any(unicodedata.category(c).startswith("L") for c in desc_limpia):
+            if not desc_limpia or len(desc_limpia) < 10 or sum(unicodedata.category(c).startswith("L") for c in desc_limpia) < 3:
                 raise HTTPException(
                     status_code=400,
-                    detail="Describe el problema con al menos 10 caracteres que incluyan letras.",
+                    detail="Describe el problema con al menos 10 caracteres y 3 letras.",
                 )
 
         prioridad, plazo_min = calcular_prioridad(cur, datos.tipo_falla_id, en_clase)
