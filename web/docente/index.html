@@ -381,8 +381,10 @@
   .aviso-bloqueo svg { flex: none; margin-top: 2px; }
   .aviso-bloqueo strong { display: block; font-size: .98rem; margin-bottom: 4px; }
   html[data-theme="dark"] .aviso-bloqueo { background: rgba(220,38,38,.16); border-color: #F87171; color: #FEE2E2; }
-  dialog.modal-dialog { border: 1px solid rgba(232,93,53,.3); border-radius: 20px; padding: clamp(20px, 4vw, 28px); max-width: 440px; width: calc(100% - 32px); background: #FFFFFF; color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.28); margin: auto; }
-  dialog.modal-dialog::backdrop { background: rgba(15,23,42,.58); backdrop-filter: blur(3px); }
+  html.modal-abierto, body.modal-abierto { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
+  body.modal-abierto { position: fixed; left: 0; right: 0; width: 100%; box-sizing: border-box; }
+  dialog.modal-dialog { border: 1px solid rgba(232,93,53,.3); border-radius: 20px; padding: clamp(20px, 4vw, 28px); max-width: 440px; width: calc(100% - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: #FFFFFF; color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.28); margin: auto; }
+  dialog.modal-dialog::backdrop { background: rgba(15,23,42,.58); backdrop-filter: blur(3px); touch-action: none; }
   dialog.modal-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
   dialog.modal-dialog p { margin: 0 0 14px; line-height: 1.45; color: var(--muted); }
   .alerta-borrador { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #FFF7ED; border: 1.5px solid #EA580C; color: #7C2D12; font-size: .9rem; margin-bottom: 16px; }
@@ -1824,9 +1826,56 @@ $("k-reenviar").addEventListener("click", async () => {
   }
 });
 
-// Modal de confirmación de cierre de sesión (H-21)
+// Modal de confirmación de cierre de sesión (H-21, H-25)
 let ultimoFocoModal = null;
 let cerrandoSesionModal = false;
+let scrollModalX = 0;
+let scrollModalY = 0;
+
+function elementosFondoModal() {
+  return [document.querySelector("header.banda"), document.querySelector("main"), document.querySelector(".ayuda-pie"), $("barra-envio")].filter(Boolean);
+}
+
+function impedirScrollFondo(e) {
+  const modal = $("modal-cerrar-sesion");
+  if (!modal || !modal.open) return;
+  const dentro = modal.contains(e.target) && modal.scrollHeight > modal.clientHeight;
+  if (!dentro) e.preventDefault();
+}
+
+function impedirTeclasScrollFondo(e) {
+  const modal = $("modal-cerrar-sesion");
+  if (!modal || !modal.open) return;
+  if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.key) && !modal.contains(e.target)) {
+    e.preventDefault();
+  }
+}
+
+function bloquearFondoModal() {
+  scrollModalX = window.scrollX || window.pageXOffset || 0;
+  scrollModalY = window.scrollY || window.pageYOffset || 0;
+  const sbW = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+  document.documentElement.classList.add("modal-abierto");
+  document.body.classList.add("modal-abierto");
+  document.body.style.top = -scrollModalY + "px";
+  if (sbW > 0) document.body.style.paddingRight = sbW + "px";
+  elementosFondoModal().forEach((el) => { el.inert = true; });
+  document.addEventListener("wheel", impedirScrollFondo, { passive: false });
+  document.addEventListener("touchmove", impedirScrollFondo, { passive: false });
+  document.addEventListener("keydown", impedirTeclasScrollFondo);
+}
+
+function desbloquearFondoModal(restaurarScroll = true) {
+  document.removeEventListener("wheel", impedirScrollFondo);
+  document.removeEventListener("touchmove", impedirScrollFondo);
+  document.removeEventListener("keydown", impedirTeclasScrollFondo);
+  elementosFondoModal().forEach((el) => { el.inert = false; });
+  document.documentElement.classList.remove("modal-abierto");
+  document.body.classList.remove("modal-abierto");
+  document.body.style.top = "";
+  document.body.style.paddingRight = "";
+  if (restaurarScroll) window.scrollTo(scrollModalX, scrollModalY);
+}
 
 function hayProgresoSinEnviar() {
   const id = leerIdentidad();
@@ -1842,23 +1891,25 @@ function abrirModalCerrarSesion(origen) {
   if (modal.open) return;
   ultimoFocoModal = origen || document.activeElement;
   $("mcs-borrador-alerta").classList.toggle("oculto", !hayProgresoSinEnviar());
+  bloquearFondoModal();
   modal.showModal();
-  $("mcs-cancelar").focus();
+  $("mcs-cancelar").focus({ preventScroll: true });
 }
 
-function cerrarModalCerrarSesion(restaurarFoco = true) {
+function cerrarModalCerrarSesion(restaurarFoco = true, restaurarScroll = true) {
   const modal = $("modal-cerrar-sesion");
   if (modal.open) modal.close();
+  desbloquearFondoModal(restaurarScroll);
   if (restaurarFoco && ultimoFocoModal && typeof ultimoFocoModal.focus === "function") {
-    ultimoFocoModal.focus();
+    ultimoFocoModal.focus({ preventScroll: true });
   }
   ultimoFocoModal = null;
 }
 
-$("mcs-cancelar").addEventListener("click", () => cerrarModalCerrarSesion(true));
+$("mcs-cancelar").addEventListener("click", () => cerrarModalCerrarSesion(true, true));
 $("modal-cerrar-sesion").addEventListener("cancel", (e) => {
   e.preventDefault();
-  cerrarModalCerrarSesion(true);
+  cerrarModalCerrarSesion(true, true);
 });
 $("modal-cerrar-sesion").addEventListener("keydown", (e) => {
   if (e.key !== "Tab") return;
@@ -1869,7 +1920,7 @@ $("modal-cerrar-sesion").addEventListener("keydown", (e) => {
 $("mcs-confirmar").addEventListener("click", () => {
   if (cerrandoSesionModal) return;
   cerrandoSesionModal = true;
-  cerrarModalCerrarSesion(false);
+  cerrarModalCerrarSesion(false, false);
   cerrarSesion(true);
   cerrandoSesionModal = false;
 });
