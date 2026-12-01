@@ -377,6 +377,10 @@
   .aviso-estado strong { display: block; font-size: .96rem; margin-bottom: 2px; }
   html[data-theme="dark"] .aviso-estado { background: rgba(30,158,87,.16); border-color: #4ADE80; color: #DCFCE7; }
   html[data-theme="dark"] .aviso-estado.procesando { background: rgba(232,93,53,.16); border-color: #FDBA74; color: #FFEDD5; }
+  .aviso-bloqueo { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 14px; border-radius: 12px; background: #FEF2F2; border: 1.5px solid #DC2626; color: #7F1D1D; font-size: .92rem; line-height: 1.45; }
+  .aviso-bloqueo svg { flex: none; margin-top: 2px; }
+  .aviso-bloqueo strong { display: block; font-size: .98rem; margin-bottom: 4px; }
+  html[data-theme="dark"] .aviso-bloqueo { background: rgba(220,38,38,.16); border-color: #F87171; color: #FEE2E2; }
   dialog.modal-dialog { border: 1px solid rgba(232,93,53,.3); border-radius: 20px; padding: clamp(20px, 4vw, 28px); max-width: 440px; width: calc(100% - 32px); background: #FFFFFF; color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.28); margin: auto; }
   dialog.modal-dialog::backdrop { background: rgba(15,23,42,.58); backdrop-filter: blur(3px); }
   dialog.modal-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
@@ -620,6 +624,15 @@
         <svg id="k-reenvio-icono" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
         <div><strong id="k-reenvio-titulo"></strong><span id="k-reenvio-texto"></span></div>
       </div>
+      <div id="k-bloqueo" class="aviso-bloqueo oculto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <div>
+          <strong>Límite de intentos alcanzado</strong>
+          <span>Has agotado los 5 intentos de verificación. Por seguridad, debes esperar antes de solicitar un nuevo código.</span>
+          <p style="margin:6px 0 0;font-weight:700">Podrás solicitar un nuevo código en: <span id="k-bloqueo-tiempo" aria-live="off">05:00</span>.</p>
+        </div>
+      </div>
+      <span id="k-bloqueo-anuncio" class="sr-only" role="status" aria-live="polite"></span>
       <button id="k-boton" class="principal espacio-sup" type="submit">Verificar e ingresar</button>
       <p class="link-alterno">¿No recibiste el código? <button id="k-reenviar" class="enlace" type="button">Reenviar código</button> · <button id="k-cambiar" class="enlace" type="button">Usar otro correo</button></p>
     </form>
@@ -1541,7 +1554,7 @@ function mostrarRegistro() {
   window.scrollTo({ top: 0 });
   setTimeout(() => $("g-nombre").focus({ preventScroll: true }), 50);
 }
-function mostrarCodigoPaso(correo, mensajeNeutro, origen) {
+function mostrarCodigoPaso(correo, mensajeNeutro, origen, bloqueadoSeg = 0) {
   correoPendienteOTP = correo;
   origenOTP = origen || "correo-paso";
   $("k-aviso").textContent = (mensajeNeutro || "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado") + " (" + correo + ")";
@@ -1551,9 +1564,14 @@ function mostrarCodigoPaso(correo, mensajeNeutro, origen) {
   avisoCodigo("");
   $("k-reenvio-feedback").classList.add("oculto");
   detenerEsperaReenvio();
+  detenerBloqueoOTP();
   mostrar("codigo-paso");
   window.scrollTo({ top: 0 });
-  setTimeout(() => $("k-codigo").focus({ preventScroll: true }), 50);
+  if (bloqueadoSeg > 0) {
+    iniciarBloqueoOTP(bloqueadoSeg);
+  } else {
+    setTimeout(() => $("k-codigo").focus({ preventScroll: true }), 50);
+  }
 }
 function avisoCorreo(texto) { $("c-error").textContent = texto; $("c-error").classList.toggle("oculto", !texto); }
 function avisoCodigo(texto) { $("k-error").textContent = texto; $("k-error").classList.toggle("oculto", !texto); }
@@ -1598,7 +1616,13 @@ $("form-correo").addEventListener("submit", async (e) => {
   const boton = $("c-boton"); boton.disabled = true; boton.textContent = "Enviando código…";
   try {
     const r = await llamar("/docentes/solicitar-codigo", json({ correo }), 2);
-    if (!r.ok) return avisoCorreo(await detalle(r, "No se pudo enviar el código. Inténtalo otra vez."));
+    if (!r.ok) {
+      let d = null; try { d = await r.json(); } catch (_) {}
+      if (r.status === 429 && d && d.bloqueado_segundos > 0) {
+        return mostrarCodigoPaso(correo, "", "correo-paso", d.bloqueado_segundos);
+      }
+      return avisoCorreo((d && typeof d.detail === "string" && d.detail) || "No se pudo enviar el código. Inténtalo otra vez.");
+    }
     const d = await r.json();
     mostrarCodigoPaso(correo, d.mensaje, "correo-paso");
   } catch (err) {
@@ -1637,8 +1661,58 @@ $("form-registro").addEventListener("submit", async (e) => {
   } finally { boton.disabled = false; boton.textContent = "Crear cuenta"; }
 });
 
+let verificandoOTP = false;
+let bloqueoHastaMs = 0;
+let timerBloqueo = null;
+
+function formatoMMSS(seg) {
+  const s = Math.max(0, Math.ceil(seg));
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const r = String(s % 60).padStart(2, "0");
+  return m + ":" + r;
+}
+
+function detenerBloqueoOTP() {
+  clearInterval(timerBloqueo);
+  timerBloqueo = null;
+  bloqueoHastaMs = 0;
+  if ($("k-bloqueo")) $("k-bloqueo").classList.add("oculto");
+  if ($("k-boton")) $("k-boton").disabled = false;
+  if ($("k-reenviar") && esperaReenvioSeg <= 0) {
+    $("k-reenviar").disabled = false;
+    $("k-reenviar").textContent = "Reenviar código";
+  }
+}
+
+function iniciarBloqueoOTP(segundos) {
+  clearInterval(timerBloqueo);
+  clearInterval(timerReenvio);
+  timerReenvio = null;
+  esperaReenvioSeg = 0;
+  bloqueoHastaMs = Date.now() + segundos * 1000;
+  $("k-bloqueo").classList.remove("oculto");
+  $("k-boton").disabled = true;
+  $("k-reenviar").disabled = true;
+  $("k-reenviar").textContent = "Reenviar código";
+  $("k-bloqueo-anuncio").textContent = "Límite de intentos alcanzado. Podrás solicitar un nuevo código en " + formatoMMSS(segundos) + ".";
+  const pintar = () => {
+    const rest = Math.ceil((bloqueoHastaMs - Date.now()) / 1000);
+    if (rest <= 0) {
+      detenerBloqueoOTP();
+      ponerErrorCampo("k-codigo", "k-codigo-error", "");
+      $("k-bloqueo-anuncio").textContent = "Ya puedes solicitar un nuevo código de verificación.";
+      mostrarFeedbackReenvio(false, "Bloqueo finalizado", "Ya puedes solicitar un nuevo código de verificación.");
+      return;
+    }
+    $("k-bloqueo-tiempo").textContent = formatoMMSS(rest);
+  };
+  pintar();
+  timerBloqueo = setInterval(pintar, 1000);
+}
+
 $("form-codigo").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (verificandoOTP || bloqueoHastaMs > Date.now()) return;
   avisoCodigo("");
   const codigo = $("k-codigo").value.trim();
   if (!/^\d{6}$/.test(codigo)) {
@@ -1646,23 +1720,34 @@ $("form-codigo").addEventListener("submit", async (e) => {
     $("k-codigo").focus();
     return;
   }
+  verificandoOTP = true;
   const boton = $("k-boton"); boton.disabled = true; boton.textContent = "Verificando…";
   try {
     const r = await llamar("/docentes/verificar-codigo", json({ correo: correoPendienteOTP, codigo }), 2);
     if (!r.ok) {
-      const msg = await detalle(r, "Código incorrecto o vencido.");
+      let d = null; try { d = await r.json(); } catch (_) {}
+      const msg = (d && typeof d.detail === "string" && d.detail) || "Código incorrecto o vencido.";
       ponerErrorCampo("k-codigo", "k-codigo-error", msg);
-      $("k-codigo").focus();
+      if (d && d.bloqueado_segundos > 0) {
+        iniciarBloqueoOTP(d.bloqueado_segundos);
+      } else {
+        $("k-codigo").focus();
+      }
       return;
     }
     const d = await r.json();
+    detenerBloqueoOTP();
     guardarIdentidad(d.docente.correo, d.docente.tiene_nombre, d.token, $("k-recordarme").checked);
     mostrarInicio();
     cargarFormulario();
   } catch (err) {
     if (err && err.name === "AbortError") return;
     avisoCodigo("No se pudo conectar con el sistema. Inténtalo de nuevo.");
-  } finally { boton.disabled = false; boton.textContent = "Verificar e ingresar"; }
+  } finally {
+    verificandoOTP = false;
+    boton.textContent = "Verificar e ingresar";
+    boton.disabled = bloqueoHastaMs > Date.now();
+  }
 });
 
 let reenvioEnCurso = false;
@@ -1704,7 +1789,7 @@ function mostrarFeedbackReenvio(procesando, titulo, texto) {
 }
 
 $("k-reenviar").addEventListener("click", async () => {
-  if (!correoPendienteOTP || reenvioEnCurso || esperaReenvioSeg > 0) return;
+  if (!correoPendienteOTP || reenvioEnCurso || esperaReenvioSeg > 0 || bloqueoHastaMs > Date.now()) return;
   reenvioEnCurso = true;
   avisoCodigo("");
   const btn = $("k-reenviar");
@@ -1723,8 +1808,10 @@ $("k-reenviar").addEventListener("click", async () => {
       iniciarEsperaReenvio(30);
     } else {
       $("k-reenvio-feedback").classList.add("oculto");
-      avisoCodigo(await detalle(r, "No se pudo procesar el reenvío. Inténtalo nuevamente."));
-      if (r.status === 429) iniciarEsperaReenvio(60);
+      let d = null; try { d = await r.json(); } catch (_) {}
+      avisoCodigo((d && typeof d.detail === "string" && d.detail) || "No se pudo procesar el reenvío. Inténtalo nuevamente.");
+      if (r.status === 429 && d && d.bloqueado_segundos > 0) iniciarBloqueoOTP(d.bloqueado_segundos);
+      else if (r.status === 429) iniciarEsperaReenvio(60);
       else { btn.disabled = false; btn.textContent = "Reenviar código"; }
     }
   } catch (_) {

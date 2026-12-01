@@ -14,8 +14,11 @@ from typing import Literal, Optional
 
 import psycopg2
 import psycopg2.extras
+from datetime import datetime, timezone
+import math
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -366,10 +369,43 @@ def identificar_docente(cur, correo: str, nombre: Optional[str], apellido: Optio
 
 OTP_EXPIRA_MIN = 10
 OTP_MAX_INTENTOS = 5
+OTP_BLOQUEO_MIN = 5
 OTP_VENTANA_SEG = 900
 OTP_MAX_SOLICITUDES = 5
 _otp_solicitudes: dict[str, list[float]] = {}
+_bloqueos_otp_listo = False
 MENSAJE_NEUTRO_OTP = "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado"
+
+
+def _asegurar_bloqueos_otp(cur):
+    global _bloqueos_otp_listo
+    if _bloqueos_otp_listo:
+        return
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS docente_bloqueos_otp (
+            correo TEXT PRIMARY KEY,
+            bloqueado_hasta TIMESTAMPTZ NOT NULL
+        )
+        """
+    )
+    _bloqueos_otp_listo = True
+
+
+def _segundos_bloqueo_activo(cur, correo: str) -> int:
+    _asegurar_bloqueos_otp(cur)
+    cur.execute(
+        "SELECT bloqueado_hasta FROM docente_bloqueos_otp WHERE correo = %s AND bloqueado_hasta > now()",
+        (correo,),
+    )
+    fila = cur.fetchone()
+    if not fila:
+        return 0
+    ahora = datetime.now(timezone.utc)
+    bh = fila["bloqueado_hasta"]
+    if bh.tzinfo is None:
+        bh = bh.replace(tzinfo=timezone.utc)
+    return max(1, int(math.ceil((bh - ahora).total_seconds())))
 
 
 def _hash_codigo(correo: str, codigo: str) -> str:
@@ -418,6 +454,16 @@ def docente_verificar(datos: DocenteVerificar):
 def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
     """Envía un código OTP de un solo uso si el correo existe. Respuesta siempre neutra (O-05)."""
     correo = normalizar_correo(datos.correo)
+    with conexion() as conn, conn.cursor() as cur:
+        bloqueado_seg = _segundos_bloqueo_activo(cur, correo)
+        if bloqueado_seg > 0:
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": "Has agotado los 5 intentos de verificación. Por seguridad, debes esperar antes de solicitar un nuevo código.",
+                    "bloqueado_segundos": bloqueado_seg,
+                },
+            )
     ahora = time.monotonic()
     recientes = [t for t in _otp_solicitudes.get(correo, []) if ahora - t < OTP_VENTANA_SEG]
     if len(recientes) >= OTP_MAX_SOLICITUDES:
@@ -448,40 +494,103 @@ def docente_verificar_codigo(datos: DocenteCodigoVerificar):
     codigo = datos.codigo.strip()
     if not codigo.isdigit() or len(codigo) != 6:
         raise HTTPException(status_code=400, detail="Ingresa el código numérico de 6 dígitos.")
+    error_resp = None
+    docente = None
     with conexion() as conn, conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT id, codigo_hash, intentos, (expira_en < now()) AS vencido
-            FROM docente_codigos
-            WHERE correo = %s AND NOT usado
-            ORDER BY creado_en DESC
-            LIMIT 1
-            FOR UPDATE
-            """,
-            (correo,),
-        )
-        reg = cur.fetchone()
-        if not reg or reg["vencido"]:
-            if reg and reg["vencido"]:
-                cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
-            raise HTTPException(status_code=401, detail="Código inválido o vencido. Solicita uno nuevo.")
-        if reg["intentos"] >= OTP_MAX_INTENTOS:
-            cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
-            raise HTTPException(status_code=429, detail="Superaste el límite de intentos. Solicita un nuevo código.")
-        if not hmac.compare_digest(_hash_codigo(correo, codigo), reg["codigo_hash"]):
-            nuevos = reg["intentos"] + 1
-            cur.execute(
-                "UPDATE docente_codigos SET intentos = %s, usado = %s WHERE id = %s",
-                (nuevos, nuevos >= OTP_MAX_INTENTOS, reg["id"]),
+        bloqueado_seg = _segundos_bloqueo_activo(cur, correo)
+        if bloqueado_seg > 0:
+            error_resp = JSONResponse(
+                status_code=429,
+                content={
+                    "detail": "Has agotado los intentos de verificación. Solicita un nuevo código cuando esté disponible.",
+                    "intentos_restantes": 0,
+                    "bloqueado_segundos": bloqueado_seg,
+                },
             )
-            restantes = OTP_MAX_INTENTOS - nuevos
-            msg = "Código incorrecto." + (f" Te quedan {restantes} intentos." if restantes > 0 else " Superaste el límite de intentos; solicita un nuevo código.")
-            raise HTTPException(status_code=401, detail=msg)
-        cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
-        cur.execute("SELECT id, correo, nombre, apellido FROM docentes WHERE correo = %s", (correo,))
-        docente = cur.fetchone()
-        if not docente:
-            raise HTTPException(status_code=401, detail="Código inválido o vencido.")
+        else:
+            cur.execute(
+                """
+                SELECT id, codigo_hash, intentos, (expira_en < now()) AS vencido
+                FROM docente_codigos
+                WHERE correo = %s AND NOT usado
+                ORDER BY creado_en DESC
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (correo,),
+            )
+            reg = cur.fetchone()
+            if not reg or reg["vencido"]:
+                if reg and reg["vencido"]:
+                    cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
+                error_resp = JSONResponse(
+                    status_code=401,
+                    content={"detail": "Código inválido o vencido. Solicita uno nuevo."},
+                )
+            elif reg["intentos"] >= OTP_MAX_INTENTOS:
+                cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
+                cur.execute(
+                    """
+                    INSERT INTO docente_bloqueos_otp (correo, bloqueado_hasta)
+                    VALUES (%s, now() + make_interval(mins => %s))
+                    ON CONFLICT (correo) DO UPDATE
+                    SET bloqueado_hasta = GREATEST(docente_bloqueos_otp.bloqueado_hasta, EXCLUDED.bloqueado_hasta)
+                    """,
+                    (correo, OTP_BLOQUEO_MIN),
+                )
+                error_resp = JSONResponse(
+                    status_code=429,
+                    content={
+                        "detail": "Has agotado los intentos de verificación. Solicita un nuevo código cuando esté disponible.",
+                        "intentos_restantes": 0,
+                        "bloqueado_segundos": OTP_BLOQUEO_MIN * 60,
+                    },
+                )
+            elif not hmac.compare_digest(_hash_codigo(correo, codigo), reg["codigo_hash"]):
+                nuevos = reg["intentos"] + 1
+                agotado = nuevos >= OTP_MAX_INTENTOS
+                cur.execute(
+                    "UPDATE docente_codigos SET intentos = %s, usado = %s WHERE id = %s",
+                    (nuevos, agotado, reg["id"]),
+                )
+                if agotado:
+                    cur.execute(
+                        """
+                        INSERT INTO docente_bloqueos_otp (correo, bloqueado_hasta)
+                        VALUES (%s, now() + make_interval(mins => %s))
+                        ON CONFLICT (correo) DO UPDATE
+                        SET bloqueado_hasta = GREATEST(docente_bloqueos_otp.bloqueado_hasta, EXCLUDED.bloqueado_hasta)
+                        """,
+                        (correo, OTP_BLOQUEO_MIN),
+                    )
+                    error_resp = JSONResponse(
+                        status_code=429,
+                        content={
+                            "detail": "Has agotado los intentos de verificación. Solicita un nuevo código cuando esté disponible.",
+                            "intentos_restantes": 0,
+                            "bloqueado_segundos": OTP_BLOQUEO_MIN * 60,
+                        },
+                    )
+                else:
+                    restantes = OTP_MAX_INTENTOS - nuevos
+                    msg = (
+                        "Código incorrecto. Te queda 1 intento."
+                        if restantes == 1
+                        else f"Código incorrecto. Te quedan {restantes} intentos."
+                    )
+                    error_resp = JSONResponse(
+                        status_code=401,
+                        content={"detail": msg, "intentos_restantes": restantes, "bloqueado_segundos": 0},
+                    )
+            else:
+                cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
+                cur.execute("DELETE FROM docente_bloqueos_otp WHERE correo = %s", (correo,))
+                cur.execute("SELECT id, correo, nombre, apellido FROM docentes WHERE correo = %s", (correo,))
+                docente = cur.fetchone()
+                if not docente:
+                    error_resp = JSONResponse(status_code=401, content={"detail": "Código inválido o vencido."})
+    if error_resp is not None:
+        return error_resp
     token = seguridad.crear_token_docente(docente["id"], secreto())
     return {
         "token": token,
