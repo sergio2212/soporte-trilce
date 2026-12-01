@@ -1322,7 +1322,7 @@ async function _cargarFormulario() {
     const i = document.createElement("input"); i.type = "radio"; i.name = "equipo"; i.value = t.id;
     const s = document.createElement("span");
     s.innerHTML = ICONOS[t.nombre] || ICONO_OTRO;
-    s.append(document.createTextNode(({ Monitor: "Monitor (pantalla)", CPU: "CPU (torre)" })[t.nombre] || t.nombre));
+    s.append(document.createTextNode(t.nombre));
     l.append(i, s); cont.append(l);
   }
 
