@@ -710,7 +710,7 @@ def crear_ticket(
         if clave_idem:
             cur.execute(
                 """
-                SELECT t.id, t.estado, t.prioridad, t.token_seguimiento, t.creado_en,
+                SELECT t.id, t.estado, t.token_seguimiento, t.creado_en,
                        s.nombre AS sede, t.aula_reportada AS aula, t.piso_reportado AS piso,
                        te.nombre AS equipo, f.descripcion AS falla, t.descripcion
                 FROM tickets t
@@ -779,7 +779,7 @@ def crear_ticket(
                                  docente_id, clave_idempotencia)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s,
                     now() + make_interval(mins => %s), %s, %s, %s, %s, %s)
-            RETURNING id, estado, prioridad, token_seguimiento, creado_en
+            RETURNING id, estado, token_seguimiento, creado_en
             """,
             (
                 equipo["sede_id"],
@@ -828,7 +828,7 @@ def docente_mis_reportes(cred: Optional[HTTPAuthorizationCredentials] = Depends(
         docente = autenticar_docente(cur, cred)
         cur.execute(
             """
-            SELECT t.id, t.estado, t.prioridad, t.token_seguimiento, t.creado_en,
+            SELECT t.id, t.estado, t.token_seguimiento, t.creado_en,
                    t.atendido_en, t.resuelto_en, t.descripcion,
                    s.nombre AS sede, te.nombre AS equipo, f.descripcion AS falla,
                    t.aula_reportada AS aula, t.piso_reportado AS piso
@@ -852,7 +852,7 @@ def seguimiento(token: str):
     with conexion() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT t.id, t.estado, t.prioridad, t.creado_en, t.atendido_en, t.resuelto_en,
+            SELECT t.id, t.estado, t.creado_en, t.atendido_en, t.resuelto_en,
                    t.descripcion, s.nombre AS sede, te.nombre AS equipo, f.descripcion AS falla,
                    t.aula_reportada AS aula, t.piso_reportado AS piso
             FROM tickets t
