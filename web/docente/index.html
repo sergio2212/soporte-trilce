@@ -1184,13 +1184,10 @@ function revelar(seccion) {
 }
 
 function pintarPasos() {
-  $("pc").classList.toggle("listo", !!document.querySelector('input[name="clase"]:checked'));
-  $("p0").classList.toggle("listo", sedeId !== null);
-  const equipo = document.querySelector('input[name="equipo"]:checked');
-  const falla = document.querySelector('input[name="falla"]:checked');
-  $("p1").classList.toggle("listo", !!aulaElegida);
-  $("p2").classList.toggle("listo", !!equipo);
-  $("p3").classList.toggle("listo", !!falla);
+  const numero = ORDEN.indexOf(etapaVisible) + 1;
+  ["pc", "p0", "p1", "p2", "p3"].forEach((id, indice) => {
+    $(id).classList.toggle("listo", indice < numero);
+  });
 }
 let aulaElegida = null;   // p. ej. "505": el primer número es el piso
 let aulaQR = false;       // true si el QR ya trae el aula
@@ -1229,6 +1226,7 @@ function navegarEtapa(id, registrar = false) {
   ORDEN.forEach((paso) => $(paso).classList.toggle("etapa-inactiva", paso !== id));
   $(id).classList.remove("oculto");
   $("paso-actual").textContent = "Paso " + (ORDEN.indexOf(id) + 1) + " de 5";
+  pintarPasos();
   const falla = document.querySelector('input[name="falla"]:checked');
   $("barra-envio").classList.toggle("oculto", id !== "paso-falla" || !falla);
   if (registrar && navegacionFormulario && !(history.state && history.state.trilceFormulario === navegacionFormulario && history.state.etapa === id)) history.pushState({ trilceFormulario: navegacionFormulario, etapa: id, trilceQr: !!tokenQR }, "");
