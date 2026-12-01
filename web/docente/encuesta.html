@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,8 @@
 <title>Encuesta de satisfacción · Soporte Trilce</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('tema_visual') === 'dark' ? 'dark' : 'light'; } catch (_) {}</script>
 <style>
   :root { --bg:#fff8f2; --surface:#fff; --ink:#2a1a10; --muted:#7a6657; --brand:#f26b1d; --brand-dark:#c4510e; --brand-soft:#ffeadb; --line:#f0dfd2; --err:#c0392b; --ok:#1d8a4a; --radius:16px; }
   * { box-sizing: border-box; }
@@ -50,6 +51,18 @@
   .gira { width:28px; height:28px; border:3px solid var(--line); border-top-color:var(--brand); border-radius:50%; animation:g .8s linear infinite; margin:30px auto; }
   @keyframes g { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .gira { animation:none; } .cara { transition:none; } }
+  :root { --bg:#F8F9FA; --surface:#fff; --ink:#202124; --muted:#60646C; --brand:#C2410C; --brand-dark:#A7380B; --brand-soft:#FFF3ED; --line:#DADCE0; --radius:8px; }
+  html[data-theme="dark"] { --bg:#121416; --surface:#1d2226; --ink:#F4F6F8; --muted:#BAC3CB; --brand:#F9A77F; --brand-dark:#FDBA98; --brand-soft:#40291f; --line:#49515a; color-scheme:dark; }
+  body { font-family:Inter,system-ui,sans-serif; }
+  .banda { background:var(--surface); color:var(--ink); border-bottom:1px solid var(--line); }
+  .marca { max-width:600px; }
+  .marca-icono { background:var(--brand-soft); border-radius:8px; }
+  main { max-width:600px; padding:40px 20px; }
+  .bloque { padding:24px; }
+  .cara,.op,textarea,.reporte { border-radius:8px; background:var(--surface); color:var(--ink); border-color:var(--line); }
+  .cara .txt { font-size:.75rem; }
+  .cara:hover { transform:none; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
 </style>
 </head>
 <body>

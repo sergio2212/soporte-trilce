@@ -8,7 +8,7 @@
 <title>Reportar un problema · Soporte Trilce</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #FFFFFF;
@@ -448,6 +448,47 @@
   html[data-theme="dark"] .formula-flotante { color: rgba(255,157,116,.42) !important; text-shadow: 0 2px 18px rgba(255,157,116,.12); }
   @media (prefers-reduced-motion: reduce) { .formula-flotante { animation: none; opacity: .18; } .bloque { animation: none; } .tema-toggle, button.principal { transition: none; } }
 
+/* Fase 6: presentación institucional del portal docente. */
+:root { --bg:#F8F9FA; --surface:#fff; --ink:#202124; --muted:#60646C; --brand:#C2410C; --brand-dark:#A7380B; --brand-strong:#C2410C; --brand-soft:#FFF3ED; --aqua-soft:#F4F5F6; --aqua-ink:#60646C; --line:#DADCE0; --radius:8px; --sombra:none; }
+html[data-theme="dark"] { --bg:#151719; --surface:#202326; --ink:#F1F3F4; --muted:#C3C7CB; --line:#555B60; --brand:#F4A17C; --brand-dark:#FFC0A2; --brand-soft:#39271F; --brand-strong:#C2410C; color-scheme:dark; }
+body { background:var(--bg); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+.splash,.fondo-matematico,.halo,.hero { display:none !important; }
+.etapa-inactiva { display:none !important; }
+.banda, html[data-theme="dark"] .banda { position:relative; background:var(--surface); color:var(--ink); border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; backdrop-filter:none; }
+.marca { max-width:1120px; padding:12px 20px; }
+.marca-icono { width:36px; height:36px; border-radius:6px; border:0; }
+.marca span, html[data-theme="dark"] .marca span { color:var(--muted); }
+main { display:block; min-height:0; max-width:600px; padding:48px 20px 120px; }
+main::before, main::after, .bloque::after { display:none; }
+.bloque, html[data-theme="dark"] .bloque { padding:clamp(20px,4vw,32px); background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; box-shadow:none; backdrop-filter:none; }
+#inicio { border:0; background:transparent; padding:20px 0; }
+html[data-theme="dark"] #inicio { border:0; background:transparent; }
+#inicio-anon h2 { font-size:clamp(1.8rem,4vw,2.3rem); line-height:1.2; letter-spacing:-.03em; margin:12px 0 16px; }
+.inicio-etiqueta { color:var(--muted); font-size:.78rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.inicio-descripcion { font-size:1rem; line-height:1.6; margin:0 0 28px; color:var(--muted); }
+.inicio-acciones { display:grid; gap:10px; }
+.inicio-beneficios { border-top:1px solid var(--line); margin-top:32px; padding-top:24px; color:var(--muted); font-size:.9rem; }
+.inicio-beneficios strong { color:var(--ink); display:block; }
+.inicio-beneficios p { margin:0 0 16px; }
+button.principal, button.secundario, .opcion, .equipo span, .piso span, .reporte-item, textarea, input[type="email"], input[type="text"], input[type="password"], .codigo-input, .orientacion-registro, dialog.modal-dialog { border-radius:8px; }
+button.principal { background:#C2410C; color:#fff; min-height:48px; font-size:1rem; font-weight:700; }
+button.principal:hover:not(:disabled) { background:#9A3412; }
+button.secundario, html[data-theme="dark"] button.secundario { background:var(--surface); color:var(--ink); border:1px solid var(--line); }
+button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); }
+.opcion, .equipo span, .piso span { font-weight:600; }
+.equipo svg { color:var(--brand-dark); }
+.tema-toggle, .tema-toggle:hover { width:44px; height:44px; border-radius:8px; border-color:var(--line); background:var(--surface); color:var(--ink); transform:none; }
+.barra-envio, html[data-theme="dark"] .barra-envio { background:var(--surface); border-color:var(--line); backdrop-filter:none; }
+.paso-etiqueta, .ayuda { text-shadow:none; }
+.bloque.entra, .vivo i { animation:none; }
+.resumen-recientes { margin-top:32px; border-top:1px solid var(--line); padding-top:20px; }
+.resumen-recientes h2 { margin-bottom:12px; }
+.resumen-lista { display:grid; gap:8px; }
+.resumen-item { padding:12px 0; border-bottom:1px solid var(--line); }
+.resumen-item strong, .resumen-item span { display:block; }
+.resumen-item span { color:var(--muted); font-size:.9rem; }
+@media (max-width:599px) { main { padding:30px 16px 120px; } .marca { padding:10px 16px; } }
+@media (min-width:960px) { main { max-width:600px; min-height:0; padding:64px 24px 120px; } .banda { position:relative; } }
 </style>
 </head>
 <body>
@@ -558,11 +599,14 @@
   <!-- Inicio: bienvenida o pantalla principal del docente autenticado -->
   <section id="inicio" class="bloque oculto">
     <div id="inicio-anon">
-      <h2>Bienvenido</h2>
-      <p class="aviso" style="margin:0 0 16px">Para reportar un problema, primero identifícate.</p>
-      <button id="i-registro" class="principal" type="button">Registrarme</button>
-      <button id="i-login" class="secundario espacio-sup" type="button">Iniciar sesión</button>
-      <p class="aviso" style="margin:14px 0 0">¿Primera vez? Regístrate. ¿Ya tienes cuenta? Inicia sesión con tu correo y un código de verificación.</p>
+      <span class="inicio-etiqueta">Portal docente</span>
+      <h2>Reporta una incidencia</h2>
+      <p class="inicio-descripcion">Registra problemas de equipos y conectividad, y sigue su atención desde un solo lugar.</p>
+      <div class="inicio-acciones">
+        <button id="i-login" class="principal" type="button">Iniciar sesión</button>
+        <button id="i-registro" class="secundario" type="button">Crear una cuenta</button>
+      </div>
+      <div class="inicio-beneficios"><p><strong>Seguimiento en línea</strong>Consulta el estado de tus reportes.</p><p><strong>Atención por sede</strong>El equipo de soporte recibe tu solicitud.</p></div>
     </div>
     <div id="inicio-sesion" class="oculto">
       <div class="barra-sesion">
@@ -577,6 +621,7 @@
       <button id="i-continuar-borrador" class="principal oculto" type="button">Continuar borrador</button>
       <button id="i-registrar" class="principal" type="button">Registrar un problema</button>
       <button id="i-reportes" class="secundario espacio-sup" type="button">Mis reportes</button>
+      <div class="resumen-recientes"><h2>Reportes recientes</h2><div id="i-recientes" class="resumen-lista" aria-live="polite"></div></div>
     </div>
   </section>
 
@@ -674,6 +719,7 @@
           <p id="r-apellido-error" class="error-campo oculto" role="alert"></p></div>
       </div>
     </section>
+    <p id="paso-actual" class="paso-etiqueta" aria-live="polite">Paso 1 de 5</p>
     <div class="pasos" aria-hidden="true"><span id="pc"></span><span id="p0"></span><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
 
     <section id="paso-clase" class="bloque">
@@ -792,6 +838,7 @@ const tokenQR = params.get("t");      // ?t=...  (viene en el QR)
 
 const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado", "mis-reportes"];
 function mostrar(id) {
+  if (id !== "formulario" && id !== "cargando" && !navegandoHistorial) navegacionFormulario = null;
   for (const s of PANTALLAS) $(s).classList.toggle("oculto", s !== id);
   if (id !== "formulario") $("barra-envio").classList.add("oculto");
 }
@@ -1106,6 +1153,10 @@ function revelar(seccion) {
   const nuevo = seccion.classList.contains("oculto");
   seccion.classList.remove("oculto");
   if (nuevo) { seccion.classList.remove("entra"); void seccion.offsetWidth; seccion.classList.add("entra"); }
+  if (ORDEN.includes(seccion.id) && !restaurandoEtapas) {
+    navegarEtapa(seccion.id, true);
+    return;
+  }
   // esperamos un instante para que el navegador ya haya calculado el nuevo alto de la página
   setTimeout(() => seccion.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
 }
@@ -1125,7 +1176,7 @@ let aulaQR = false;       // true si el QR ya trae el aula
 function siguienteDesdeLugar() {
   if (!aulaElegida) return;
   const eq = $("paso-equipo");
-  if (eq.classList.contains("oculto")) revelar(eq);
+  revelar(eq);
 }
 
 function pintarAulas(piso) {
@@ -1142,6 +1193,40 @@ function pintarAulas(piso) {
 
 // ---------- botón "← Atrás" ----------
 const ORDEN = ["paso-clase", "paso-sede", "paso-lugar", "paso-equipo", "paso-falla"];
+let restaurandoEtapas = false;
+let navegacionFormulario = null;
+let etapaVisible = "paso-clase";
+let navegandoHistorial = false;
+function navegarEtapa(id, registrar = false) {
+  if (!ORDEN.includes(id)) return;
+  if (!document.querySelector('input[name="clase"]:checked')) id = "paso-clase";
+  else if (!qrValido && sedeId === null && ORDEN.indexOf(id) > 1) id = "paso-sede";
+  else if (!aulaElegida && ORDEN.indexOf(id) > 2) id = "paso-lugar";
+  else if (!document.querySelector('input[name="equipo"]:checked') && ORDEN.indexOf(id) > 3) id = "paso-equipo";
+  etapaVisible = id;
+  ORDEN.forEach((paso) => $(paso).classList.toggle("etapa-inactiva", paso !== id));
+  $(id).classList.remove("oculto");
+  $("paso-actual").textContent = "Paso " + (ORDEN.indexOf(id) + 1) + " de 5";
+  const falla = document.querySelector('input[name="falla"]:checked');
+  $("barra-envio").classList.toggle("oculto", id !== "paso-falla" || !falla);
+  if (registrar && navegacionFormulario) history.pushState({ trilceFormulario: navegacionFormulario, etapa: id }, "");
+  window.scrollTo({ top: 0 });
+  const titulo = $(id).querySelector("h2");
+  if (titulo) { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); }
+}
+window.addEventListener("popstate", (event) => {
+  const state = event.state;
+  if (state && state.trilceFormulario === navegacionFormulario && navegacionFormulario && haySesion()) {
+    navegandoHistorial = true;
+    mostrar("formulario");
+    navegarEtapa(state.etapa);
+    navegandoHistorial = false;
+  } else if (!$('formulario').classList.contains('oculto')) {
+    navegandoHistorial = true;
+    mostrarInicio();
+    navegandoHistorial = false;
+  }
+});
 function saltado(id) { return (id === "paso-sede" && qrValido) || (id === "paso-lugar" && aulaQR); }
 function limpiarPaso(id) {
   const q = (sel) => document.querySelectorAll(sel).forEach((x) => { x.checked = false; });
@@ -1152,19 +1237,25 @@ function limpiarPaso(id) {
   if (id === "paso-falla") { q('input[name="falla"]'); $("bloque-otro").classList.add("oculto"); $("descripcion").value = ""; }
 }
 function atras(id) {
-  const i = ORDEN.indexOf(id);
-  for (let k = ORDEN.length - 1; k >= i; k--) { limpiarPaso(ORDEN[k]); if (k > 0) $(ORDEN[k]).classList.add("oculto"); }
-  $("barra-envio").classList.add("oculto");
-  let previo = null;
-  for (let k = i - 1; k >= 0; k--) if (!saltado(ORDEN[k])) { previo = ORDEN[k]; break; }
-  if (previo) limpiarPaso(previo);   // el paso anterior vuelve a quedar sin responder
-  pintarPasos();
-  if (!previo) { $("paso-clase").classList.remove("oculto"); return mostrarInicio(); }
-  $(previo).scrollIntoView({ behavior: "smooth", block: "start" });
+  if (history.state && history.state.trilceFormulario === navegacionFormulario) return history.back();
+  mostrarInicio();
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button.atras");
   if (b) atras(b.dataset.atras);
+});
+// Al volver a una etapa, seleccionar de nuevo la respuesta ya elegida permite avanzar.
+$("formulario").addEventListener("click", (e) => {
+  const input = e.target.closest('input[type="radio"]');
+  if (!input || !input.checked) return;
+  const etapa = etapaVisible;
+  setTimeout(() => {
+    if (etapaVisible !== etapa || !input.checked) return;
+    if (input.name === "clase" && etapa === "paso-clase") revelar(qrValido ? (aulaQR ? $("paso-equipo") : $("paso-lugar")) : $("paso-sede"));
+    if (input.name === "sede" && etapa === "paso-sede") revelar($("paso-lugar"));
+    if (input.name === "aula" && etapa === "paso-lugar") revelar($("paso-equipo"));
+    if (input.name === "equipo" && etapa === "paso-equipo") revelar($("paso-falla"));
+  }, 0);
 });
 
 function elegirSede(id, nombre) {
@@ -1293,17 +1384,29 @@ async function irAlFormulario(usarBorrador = false) {
   $("bd-correo").textContent = ident.correo;
   $("bloque-nombre").classList.toggle("oculto", ident.listo);
   resetearFormulario();
+  restaurandoEtapas = true;
   if (usarBorrador) restaurarBorrador();
+  restaurandoEtapas = false;
   mostrar("formulario");
   window.scrollTo({ top: 0 });
   if (!$("paso-falla").classList.contains("oculto") && document.querySelector('input[name="falla"]:checked')) {
     $("barra-envio").classList.remove("oculto");
   }
   pintarPasos();
+  navegacionFormulario = String(Date.now()) + Math.random().toString(36).slice(2);
+  let destino = "paso-clase";
+  if (usarBorrador) {
+    for (const paso of ORDEN) if (!$(paso).classList.contains("oculto") && !saltado(paso)) destino = paso;
+  }
+  for (const paso of ORDEN) {
+    if (!saltado(paso)) navegarEtapa(paso, true);
+    if (paso === destino) break;
+  }
 }
 
 
 $("sedes").addEventListener("change", (e) => {
+  if (sedeId !== Number(e.target.value)) limpiarPaso("paso-lugar");
   elegirSede(Number(e.target.value), e.target.dataset.nombre);
   revelar($("paso-lugar"));
 });
@@ -1541,9 +1644,40 @@ function mostrarInicio() {
     $("i-continuar-borrador").classList.toggle("oculto", !conBorrador);
     $("i-registrar").textContent = conBorrador ? "Iniciar reporte nuevo" : "Registrar un problema";
     $("i-registrar").className = conBorrador ? "secundario espacio-sup" : "principal";
+    cargarRecientes(ident);
+  } else {
+    $("i-recientes").replaceChildren();
   }
   mostrar("inicio");
   window.scrollTo({ top: 0 });
+}
+async function cargarRecientes(ident) {
+  const lista = $("i-recientes");
+  lista.textContent = "Cargando reportes…";
+  try {
+    const respuesta = await fetch(API + "/docentes/mis-reportes", {
+      headers: { Authorization: "Bearer " + ident.token }, cache: "no-store"
+    });
+    if (!respuesta.ok) throw new Error("No disponible");
+    const datos = await respuesta.json();
+    const actual = leerIdentidad();
+    if (!actual || actual.token !== ident.token || !haySesion()) return;
+    lista.replaceChildren();
+    if (!datos.reportes.length) { lista.textContent = "Aún no tienes reportes enviados."; return; }
+    const estados = { nuevo: "Pendiente", en_atencion: "En proceso", en_camino: "En proceso", solucionando: "En proceso", resuelto: "Cerrado" };
+    for (const reporte of datos.reportes.slice(0, 3)) {
+      const fila = document.createElement("div");
+      fila.className = "reporte-item";
+      const titulo = document.createElement("strong");
+      titulo.textContent = "Reporte #" + reporte.id + " · " + reporte.equipo;
+      const detalle = document.createElement("small");
+      detalle.textContent = (estados[reporte.estado] || "En proceso") + " · " + fechaLocal(reporte.creado_en);
+      fila.append(titulo, detalle);
+      lista.appendChild(fila);
+    }
+  } catch (_) {
+    if (haySesion()) lista.textContent = "No se pudieron cargar los reportes. Puedes consultarlos en Mis reportes.";
+  }
 }
 function mostrarCorreo(limpiar = false) {
   if (limpiar) $("c-usuario").value = "";
