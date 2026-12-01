@@ -383,6 +383,22 @@ def _asegurar_bloqueos_otp(cur):
         return
     cur.execute(
         """
+        CREATE TABLE IF NOT EXISTS docente_codigos (
+            id          SERIAL PRIMARY KEY,
+            correo      TEXT NOT NULL,
+            codigo_hash TEXT NOT NULL,
+            intentos    SMALLINT NOT NULL DEFAULT 0,
+            expira_en   TIMESTAMPTZ NOT NULL,
+            usado       BOOLEAN NOT NULL DEFAULT FALSE,
+            creado_en   TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """
+    )
+    cur.execute(
+        "CREATE INDEX IF NOT EXISTS idx_docente_codigos_correo ON docente_codigos (correo, creado_en DESC)"
+    )
+    cur.execute(
+        """
         CREATE TABLE IF NOT EXISTS docente_bloqueos_otp (
             correo TEXT PRIMARY KEY,
             bloqueado_hasta TIMESTAMPTZ NOT NULL
@@ -414,6 +430,7 @@ def _hash_codigo(correo: str, codigo: str) -> str:
 
 def _emitir_codigo_docente(cur, correo: str, nombre: str = "") -> str:
     """Invalida códigos previos, crea un código de 6 dígitos con vencimiento y retorna el código."""
+    _asegurar_bloqueos_otp(cur)
     cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE correo = %s AND NOT usado", (correo,))
     codigo = f"{secrets.randbelow(1_000_000):06d}"
     cur.execute(
