@@ -569,7 +569,7 @@
 
   <!-- Registro: nombres, apellidos y correo -->
   <section id="registro-paso" class="oculto">
-    <form id="form-registro" class="bloque" novalidate autocomplete="on">
+    <form id="form-registro" class="bloque" novalidate autocomplete="off">
       <button id="r-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
       <h2>Crea tu cuenta</h2>
       <p class="aviso" style="margin:0 0 12px">Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
@@ -592,7 +592,7 @@
 
   <!-- Iniciar sesión -->
   <section id="correo-paso" class="oculto">
-    <form id="form-correo" class="bloque" novalidate autocomplete="on">
+    <form id="form-correo" class="bloque" novalidate autocomplete="off">
       <button id="c-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
       <h2>Iniciar sesión</h2>
       <p class="aviso" style="margin:0 0 14px">Escribe tu correo. Te enviaremos un código de un solo uso para verificar tu identidad.</p>
@@ -929,14 +929,21 @@ function cerrarSesion(irAInicio = true) {
   cancelarConsultasActivas();
   guardarIdentidad(null, false, null, false);
   claveEnvioActual = null;
+  if (typeof correoPendienteOTP !== "undefined") correoPendienteOTP = "";
+  if (typeof detenerEsperaReenvio === "function") detenerEsperaReenvio();
   if (typeof resetearFormulario === "function") resetearFormulario();
   try {
-    Object.keys(sessionStorage).forEach((k) => { if (k.startsWith("docente_borrador")) sessionStorage.removeItem(k); });
-    localStorage.removeItem("docente_borrador");
+    Object.keys(sessionStorage).forEach((k) => { if (k.startsWith("docente_")) sessionStorage.removeItem(k); });
+    Object.keys(localStorage).forEach((k) => { if (k.startsWith("docente_")) localStorage.removeItem(k); });
   } catch (_) {}
-  $("c-usuario").value = "";
-  $("g-usuario").value = "";
-  $("k-codigo").value = "";
+  ["c-usuario", "g-nombre", "g-apellido", "g-usuario", "r-nombre", "r-apellido", "k-codigo"].forEach((id) => {
+    if ($(id)) $(id).value = "";
+  });
+  ["bd-correo", "i-correo", "k-aviso"].forEach((id) => {
+    if ($(id)) $(id).textContent = "";
+  });
+  if ($("mr-lista")) $("mr-lista").innerHTML = "";
+  if ($("k-reenvio-feedback")) $("k-reenvio-feedback").classList.add("oculto");
   $("k-recordarme").checked = false;
   if (irAInicio) mostrarInicio();
 }
@@ -1524,13 +1531,15 @@ function mostrarCorreo(limpiar = false) {
   window.scrollTo({ top: 0 });
   setTimeout(() => $("c-usuario").focus({ preventScroll: true }), 50);
 }
-function mostrarRegistro(correoInicial = "") {
-  if (correoInicial) $("g-usuario").value = correoInicial;
+function mostrarRegistro() {
+  $("g-nombre").value = "";
+  $("g-apellido").value = "";
+  $("g-usuario").value = "";
   [["g-nombre", "g-nombre-error"], ["g-apellido", "g-apellido-error"], ["g-usuario", "g-correo-aviso"]].forEach(([i, e]) => ponerErrorCampo(i, e, ""));
   avisoRegistro("");
   mostrar("registro-paso");
   window.scrollTo({ top: 0 });
-  setTimeout(() => $(correoInicial ? "g-nombre" : "g-nombre").focus({ preventScroll: true }), 50);
+  setTimeout(() => $("g-nombre").focus({ preventScroll: true }), 50);
 }
 function mostrarCodigoPaso(correo, mensajeNeutro, origen) {
   correoPendienteOTP = correo;
@@ -1559,19 +1568,19 @@ $("i-registrar").addEventListener("click", () => {
 $("i-cambiar").addEventListener("click", () => { cerrarSesion(false); mostrarCorreo(true); });
 $("i-cerrar").addEventListener("click", (e) => abrirModalCerrarSesion(e.currentTarget));
 $("i-login").addEventListener("click", () => mostrarCorreo(false));
-$("i-registro").addEventListener("click", () => mostrarRegistro(""));
+$("i-registro").addEventListener("click", () => mostrarRegistro());
 $("r-volver").addEventListener("click", mostrarInicio);
-$("g-ir-login").addEventListener("click", () => {
-  const c = correoCompleto("g-usuario");
-  mostrarCorreo(false);
-  if (c) $("c-usuario").value = c;
-});
-$("c-ir-registro").addEventListener("click", () => {
-  const c = correoCompleto("c-usuario");
-  mostrarRegistro(c);
-});
+$("g-ir-login").addEventListener("click", () => mostrarCorreo(true));
+$("c-ir-registro").addEventListener("click", () => mostrarRegistro());
 $("k-volver").addEventListener("click", () => mostrar(origenOTP));
-$("k-cambiar").addEventListener("click", () => mostrarCorreo(true));
+$("k-cambiar").addEventListener("click", () => {
+  correoPendienteOTP = "";
+  $("k-codigo").value = "";
+  $("k-aviso").textContent = "";
+  $("k-reenvio-feedback").classList.add("oculto");
+  detenerEsperaReenvio();
+  mostrarCorreo(true);
+});
 $("k-codigo").addEventListener("input", () => {
   const soloDig = $("k-codigo").value.replace(/\D+/g, "").slice(0, 6);
   if (soloDig !== $("k-codigo").value) $("k-codigo").value = soloDig;
@@ -1844,6 +1853,11 @@ prepararCampoCorreo("g-usuario", "g-correo-aviso");
   mostrarInicio();
   cargarFormulario();            // se prepara en segundo plano (también despierta el servidor)
 })();
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && !haySesion()) {
+    cerrarSesion(true);
+  }
+});
 
 </script>
 
