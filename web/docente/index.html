@@ -753,7 +753,7 @@
   <p id="mcs-desc">Para acceder nuevamente a tu cuenta, tendrás que iniciar sesión</p>
   <div id="mcs-borrador-alerta" class="alerta-borrador oculto" role="note">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-    <span>Tienes un reporte sin enviar en borrador; si cierras sesión, se eliminará de este navegador.</span>
+    <span id="mcs-borrador-texto">Tienes un reporte sin enviar en borrador; si cierras sesión, se eliminará de este navegador.</span>
   </div>
   <div class="modal-acciones">
     <button id="mcs-cancelar" class="secundario" type="button">Cancelar</button>
@@ -1346,12 +1346,11 @@ $("fallas").addEventListener("change", (e) => {
 
 [["r-nombre", "r-nombre-error"], ["r-apellido", "r-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); $("error-form").classList.add("oculto"); }));
 [["g-nombre", "g-nombre-error"], ["g-apellido", "g-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); avisoRegistro(""); }));
-$("bd-salir").addEventListener("click", () => {
-  cerrarSesion(false);
-  mostrarCorreo(true);
+$("bd-salir").addEventListener("click", (e) => {
+  abrirModalCerrarSesion(e.currentTarget, "cambiar");
 });
 $("bd-cerrar").addEventListener("click", (e) => {
-  abrirModalCerrarSesion(e.currentTarget);
+  abrirModalCerrarSesion(e.currentTarget, "cerrar");
 });
 
 function mensajeForm(texto) {
@@ -1585,8 +1584,8 @@ $("i-registrar").addEventListener("click", () => {
   if (id) limpiarBorrador(id.correo);
   irAlFormulario(false);
 });
-$("i-cambiar").addEventListener("click", () => { cerrarSesion(false); mostrarCorreo(true); });
-$("i-cerrar").addEventListener("click", (e) => abrirModalCerrarSesion(e.currentTarget));
+$("i-cambiar").addEventListener("click", (e) => abrirModalCerrarSesion(e.currentTarget, "cambiar"));
+$("i-cerrar").addEventListener("click", (e) => abrirModalCerrarSesion(e.currentTarget, "cerrar"));
 $("i-login").addEventListener("click", () => mostrarCorreo(false));
 $("i-registro").addEventListener("click", () => mostrarRegistro());
 $("r-volver").addEventListener("click", mostrarInicio);
@@ -1826,11 +1825,29 @@ $("k-reenviar").addEventListener("click", async () => {
   }
 });
 
-// Modal de confirmación de cierre de sesión (H-21, H-25)
+// Modal de confirmación de cierre de sesión y cambio de correo (H-21, H-25, H-26)
 let ultimoFocoModal = null;
 let cerrandoSesionModal = false;
+let modoModalActual = "cerrar";
 let scrollModalX = 0;
 let scrollModalY = 0;
+
+const MODOS_MODAL = {
+  cerrar: {
+    titulo: "¿Estás seguro de que quieres cerrar sesión?",
+    desc: "Para acceder nuevamente a tu cuenta, tendrás que iniciar sesión",
+    borrador: "Tienes un reporte sin enviar en borrador; si cierras sesión, se eliminará de este navegador.",
+    confirmar: "Cerrar sesión",
+    accion: () => cerrarSesion(true),
+  },
+  cambiar: {
+    titulo: "¿Estás seguro de que quieres cambiar de correo?",
+    desc: "Se cerrará tu sesión actual y tendrás que verificar tu identidad con el nuevo correo.",
+    borrador: "Si cambias de correo, perderás la información del reporte que estás completando.",
+    confirmar: "Cambiar correo",
+    accion: () => { cerrarSesion(false); mostrarCorreo(true); },
+  },
+};
 
 function elementosFondoModal() {
   return [document.querySelector("header.banda"), document.querySelector("main"), document.querySelector(".ayuda-pie"), $("barra-envio")].filter(Boolean);
@@ -1886,9 +1903,15 @@ function hayProgresoSinEnviar() {
   return false;
 }
 
-function abrirModalCerrarSesion(origen) {
+function abrirModalCerrarSesion(origen, modo = "cerrar") {
   const modal = $("modal-cerrar-sesion");
   if (modal.open) return;
+  modoModalActual = MODOS_MODAL[modo] ? modo : "cerrar";
+  const cfg = MODOS_MODAL[modoModalActual];
+  $("mcs-titulo").textContent = cfg.titulo;
+  $("mcs-desc").textContent = cfg.desc;
+  $("mcs-borrador-texto").textContent = cfg.borrador;
+  $("mcs-confirmar").textContent = cfg.confirmar;
   ultimoFocoModal = origen || document.activeElement;
   $("mcs-borrador-alerta").classList.toggle("oculto", !hayProgresoSinEnviar());
   bloquearFondoModal();
@@ -1920,8 +1943,9 @@ $("modal-cerrar-sesion").addEventListener("keydown", (e) => {
 $("mcs-confirmar").addEventListener("click", () => {
   if (cerrandoSesionModal) return;
   cerrandoSesionModal = true;
+  const cfg = MODOS_MODAL[modoModalActual] || MODOS_MODAL.cerrar;
   cerrarModalCerrarSesion(false, false);
-  cerrarSesion(true);
+  cfg.accion();
   cerrandoSesionModal = false;
 });
 
