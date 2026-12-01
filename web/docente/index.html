@@ -1711,6 +1711,10 @@ function iniciarBloqueoOTP(segundos) {
   timerBloqueo = setInterval(pintar, 1000);
 }
 
+function propositoOTPActual() {
+  return origenOTP === "registro-paso" ? "registro" : "login";
+}
+
 $("form-codigo").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (verificandoOTP || bloqueoHastaMs > Date.now()) return;
@@ -1724,7 +1728,7 @@ $("form-codigo").addEventListener("submit", async (e) => {
   verificandoOTP = true;
   const boton = $("k-boton"); boton.disabled = true; boton.textContent = "Verificando…";
   try {
-    const r = await llamar("/docentes/verificar-codigo", json({ correo: correoPendienteOTP, codigo }), 2);
+    const r = await llamar("/docentes/verificar-codigo", json({ correo: correoPendienteOTP, codigo, proposito: propositoOTPActual() }), 2);
     if (!r.ok) {
       let d = null; try { d = await r.json(); } catch (_) {}
       const msg = (d && typeof d.detail === "string" && d.detail) || "Código incorrecto o vencido.";
@@ -1798,7 +1802,7 @@ $("k-reenviar").addEventListener("click", async () => {
   btn.textContent = "Enviando…";
   mostrarFeedbackReenvio(true, "Procesando solicitud…", "Estamos procesando el reenvío de tu código.");
   try {
-    const r = await llamar("/docentes/solicitar-codigo", json({ correo: correoPendienteOTP }), 2);
+    const r = await llamar("/docentes/solicitar-codigo", json({ correo: correoPendienteOTP, proposito: propositoOTPActual(), reenvio: true }), 2);
     if (r.ok) {
       await r.json();
       mostrarFeedbackReenvio(

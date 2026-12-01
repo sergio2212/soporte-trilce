@@ -148,11 +148,51 @@ def armar_correo(t: dict, url_docente: str):
     return asunto, cuerpo, plano
 
 
-def armar_correo_codigo(codigo: str, nombre: str = ""):
-    """Arma el correo con el código OTP de un solo uso para el docente."""
+PLANTILLAS_OTP = {
+    ("registro", False): {
+        "asunto": "Bienvenido a Soporte Trilce · Verifica tu cuenta",
+        "titulo": "¡Bienvenido a Soporte Trilce!",
+        "mensaje": "Gracias por registrarte en nuestra plataforma de soporte técnico. Para completar el registro y verificar tu correo electrónico, introduce el siguiente código.",
+        "advertencia": "Si no solicitaste la creación de una cuenta, puedes ignorar este correo. No compartas este código con nadie.",
+    },
+    ("registro", True): {
+        "asunto": "Nuevo código de registro · Bienvenido a Soporte Trilce",
+        "titulo": "¡Bienvenido a Soporte Trilce!",
+        "mensaje": "Has solicitado un nuevo código para completar el registro y verificar tu correo electrónico. Utiliza este código más reciente, ya que el anterior ha sido invalidado.",
+        "advertencia": "Si no solicitaste la creación de una cuenta, puedes ignorar este correo. No compartas este código con nadie.",
+    },
+    ("login", False): {
+        "asunto": "Tu código de inicio de sesión · Soporte Trilce",
+        "titulo": "Verifica tu inicio de sesión",
+        "mensaje": "Hemos recibido una solicitud para iniciar sesión en tu cuenta de Soporte Trilce. Introduce el siguiente código para continuar.",
+        "advertencia": "Si no solicitaste iniciar sesión, puedes ignorar este correo. No compartas este código con nadie.",
+    },
+    ("login", True): {
+        "asunto": "Nuevo código de inicio de sesión · Soporte Trilce",
+        "titulo": "Verifica tu inicio de sesión",
+        "mensaje": "Has solicitado un nuevo código para iniciar sesión en tu cuenta de Soporte Trilce. Utiliza este código más reciente, ya que el anterior ha sido invalidado.",
+        "advertencia": "Si no solicitaste iniciar sesión, puedes ignorar este correo. No compartas este código con nadie.",
+    },
+}
+
+
+def armar_correo_codigo(
+    codigo: str,
+    nombre: str = "",
+    proposito: str = "login",
+    reenvio: bool = False,
+    expira_min: int = 10,
+):
+    """Arma el correo OTP parametrizado según propósito (registro/login) y si es reenvío."""
     e = html.escape
+    clave = (proposito if proposito in ("registro", "login") else "login", bool(reenvio))
+    tpl = PLANTILLAS_OTP[clave]
     saludo = f'<p style="margin:0 0 8px;font-size:14px;color:{TEXTO_SUAVE}">Hola, {e(nombre)}</p>' if nombre else ""
-    asunto = f"Tu código de verificación: {codigo} · Soporte Trilce"
+    asunto = tpl["asunto"]
+    titulo = tpl["titulo"]
+    mensaje_otp = tpl["mensaje"]
+    advertencia = tpl["advertencia"]
+    expira_txt = f"Este código vence en {int(expira_min)} minutos."
     cuerpo = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(asunto)}</title></head>
@@ -165,13 +205,14 @@ def armar_correo_codigo(codigo: str, nombre: str = ""):
   </td></tr>
   <tr><td style="padding:12px 24px 24px">
     {saludo}
-    <h1 style="margin:0 0 8px;font-size:22px;color:{TEXTO}">Tu código de acceso</h1>
-    <p style="margin:0 0 16px;font-size:14px;line-height:21px;color:{TEXTO_SUAVE}">Ingresa este código de un solo uso para continuar. Vence en 10 minutos.</p>
+    <h1 style="margin:0 0 8px;font-size:22px;color:{TEXTO}">{e(titulo)}</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:21px;color:{TEXTO_SUAVE}">{e(mensaje_otp)}</p>
     <div style="background:{NARANJA_SUAVE};border-radius:10px;padding:16px;text-align:center;font-size:30px;font-weight:800;letter-spacing:6px;color:{NARANJA}">{e(codigo)}</div>
-    <p style="margin:16px 0 0;font-size:12px;color:{TEXTO_SUAVE}">Si no solicitaste este código, puedes ignorar este mensaje.</p>
+    <p style="margin:12px 0 0;font-size:13px;font-weight:600;color:{TEXTO}">{e(expira_txt)}</p>
+    <p style="margin:10px 0 0;font-size:12px;line-height:18px;color:{TEXTO_SUAVE}">{e(advertencia)}</p>
   </td></tr>
 </table></td></tr></table></body></html>"""
-    plano = f"Tu código de acceso a Soporte Trilce es: {codigo}\nVence en 10 minutos. Si no lo solicitaste, ignora este mensaje."
+    plano = f"{titulo}\n{mensaje_otp}\n\nCódigo: {codigo}\n{expira_txt}\n{advertencia}"
     return asunto, cuerpo, plano
 
 

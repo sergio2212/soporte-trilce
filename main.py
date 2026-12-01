@@ -395,6 +395,9 @@ def _asegurar_bloqueos_otp(cur):
         """
     )
     cur.execute(
+        "ALTER TABLE docente_codigos ADD COLUMN IF NOT EXISTS proposito TEXT NOT NULL DEFAULT 'login'"
+    )
+    cur.execute(
         "CREATE INDEX IF NOT EXISTS idx_docente_codigos_correo ON docente_codigos (correo, creado_en DESC)"
     )
     cur.execute(
@@ -428,24 +431,27 @@ def _hash_codigo(correo: str, codigo: str) -> str:
     return hashlib.sha256(f"{correo}:{codigo}:{secreto()}".encode("utf-8")).hexdigest()
 
 
-def _emitir_codigo_docente(cur, correo: str, nombre: str = "") -> str:
-    """Invalida códigos previos, crea un código de 6 dígitos con vencimiento y retorna el código."""
+def _emitir_codigo_docente(cur, correo: str, nombre: str = "", proposito: str = "login") -> str:
+    """Invalida códigos previos, crea un código de 6 dígitos con vencimiento y propósito."""
     _asegurar_bloqueos_otp(cur)
+    prop = proposito if proposito in ("registro", "login") else "login"
     cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE correo = %s AND NOT usado", (correo,))
     codigo = f"{secrets.randbelow(1_000_000):06d}"
     cur.execute(
         """
-        INSERT INTO docente_codigos (correo, codigo_hash, expira_en)
-        VALUES (%s, %s, now() + make_interval(mins => %s))
+        INSERT INTO docente_codigos (correo, codigo_hash, expira_en, proposito)
+        VALUES (%s, %s, now() + make_interval(mins => %s), %s)
         """,
-        (correo, _hash_codigo(correo, codigo), OTP_EXPIRA_MIN),
+        (correo, _hash_codigo(correo, codigo), OTP_EXPIRA_MIN, prop),
     )
     return codigo
 
 
-def _enviar_correo_codigo(correo: str, codigo: str, nombre: str = ""):
+def _enviar_correo_codigo(correo: str, codigo: str, nombre: str = "", proposito: str = "login", reenvio: bool = False):
     try:
-        asunto, html_cuerpo, texto = correos.armar_correo_codigo(codigo, nombre)
+        asunto, html_cuerpo, texto = correos.armar_correo_codigo(
+            codigo, nombre, proposito=proposito, reenvio=reenvio, expira_min=OTP_EXPIRA_MIN
+        )
         correos.enviar(correo, asunto, html_cuerpo, texto)
     except Exception as ex:  # noqa: BLE001
         print("Error enviando código OTP:", repr(ex))
@@ -453,11 +459,14 @@ def _enviar_correo_codigo(correo: str, codigo: str, nombre: str = ""):
 
 class DocenteVerificar(BaseModel):
     correo: str = Field(min_length=5, max_length=200)
+    proposito: Literal["login", "registro"] = "login"
+    reenvio: bool = False
 
 
 class DocenteCodigoVerificar(BaseModel):
     correo: str = Field(min_length=5, max_length=200)
     codigo: str = Field(min_length=6, max_length=6)
+    proposito: Optional[Literal["login", "registro"]] = None
 
 
 @app.post("/docentes/verificar")
@@ -493,14 +502,22 @@ def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
     _otp_solicitudes[correo] = recientes
     codigo_a_enviar = None
     nombre = ""
+    proposito_real = "login"
     with conexion() as conn, conn.cursor() as cur:
         cur.execute("SELECT id, nombre FROM docentes WHERE correo = %s", (correo,))
         d = cur.fetchone()
         if d:
             nombre = (d["nombre"] or "").strip()
-            codigo_a_enviar = _emitir_codigo_docente(cur, correo, nombre)
+            if datos.proposito == "registro":
+                cur.execute(
+                    "SELECT 1 FROM docente_codigos WHERE correo = %s AND proposito = 'registro' LIMIT 1",
+                    (correo,),
+                )
+                if cur.fetchone():
+                    proposito_real = "registro"
+            codigo_a_enviar = _emitir_codigo_docente(cur, correo, nombre, proposito=proposito_real)
     if codigo_a_enviar:
-        tareas.add_task(_enviar_correo_codigo, correo, codigo_a_enviar, nombre)
+        tareas.add_task(_enviar_correo_codigo, correo, codigo_a_enviar, nombre, proposito_real, bool(datos.reenvio))
     return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
 
 
@@ -527,7 +544,7 @@ def docente_verificar_codigo(datos: DocenteCodigoVerificar):
         else:
             cur.execute(
                 """
-                SELECT id, codigo_hash, intentos, (expira_en < now()) AS vencido
+                SELECT id, codigo_hash, intentos, proposito, (expira_en < now()) AS vencido
                 FROM docente_codigos
                 WHERE correo = %s AND NOT usado
                 ORDER BY creado_en DESC
@@ -537,6 +554,7 @@ def docente_verificar_codigo(datos: DocenteCodigoVerificar):
                 (correo,),
             )
             reg = cur.fetchone()
+            proposito_invalido = bool(reg and datos.proposito and reg.get("proposito") != datos.proposito)
             if not reg or reg["vencido"]:
                 if reg and reg["vencido"]:
                     cur.execute("UPDATE docente_codigos SET usado = TRUE WHERE id = %s", (reg["id"],))
@@ -563,7 +581,7 @@ def docente_verificar_codigo(datos: DocenteCodigoVerificar):
                         "bloqueado_segundos": OTP_BLOQUEO_MIN * 60,
                     },
                 )
-            elif not hmac.compare_digest(_hash_codigo(correo, codigo), reg["codigo_hash"]):
+            elif proposito_invalido or not hmac.compare_digest(_hash_codigo(correo, codigo), reg["codigo_hash"]):
                 nuevos = reg["intentos"] + 1
                 agotado = nuevos >= OTP_MAX_INTENTOS
                 cur.execute(
@@ -635,6 +653,15 @@ def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
     apellido = " ".join(datos.apellido.split())
     nombre, apellido = validar_nombres(nombre, apellido)
     with conexion() as conn, conn.cursor() as cur:
+        bloqueado_seg = _segundos_bloqueo_activo(cur, correo)
+        if bloqueado_seg > 0:
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": "Has agotado los 5 intentos de verificación. Por seguridad, debes esperar antes de solicitar un nuevo código.",
+                    "bloqueado_segundos": bloqueado_seg,
+                },
+            )
         cur.execute("SELECT id, nombre FROM docentes WHERE correo = %s", (correo,))
         existente = cur.fetchone()
         if not existente:
@@ -642,8 +669,8 @@ def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
             nombre_para_correo = nombre
         else:
             nombre_para_correo = (existente["nombre"] or "").strip() or nombre
-        codigo = _emitir_codigo_docente(cur, correo, nombre_para_correo)
-    tareas.add_task(_enviar_correo_codigo, correo, codigo, nombre_para_correo)
+        codigo = _emitir_codigo_docente(cur, correo, nombre_para_correo, proposito="registro")
+    tareas.add_task(_enviar_correo_codigo, correo, codigo, nombre_para_correo, "registro", False)
     return {"ok": True, "mensaje": MENSAJE_NEUTRO_OTP}
 
 
