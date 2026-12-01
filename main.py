@@ -860,10 +860,37 @@ def docente_mis_reportes(cred: Optional[HTTPAuthorizationCredentials] = Depends(
     return {"reportes": reportes}
 
 
+@app.get("/docentes/mis-reportes/{reporte_id}")
+def docente_detalle_reporte(reporte_id: int, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+    """Detalle del reporte propio, sin prioridad ni notas internas."""
+    with conexion() as conn, conn.cursor() as cur:
+        docente = autenticar_docente(cur, cred)
+        cur.execute(
+            """
+            SELECT t.id, t.estado, t.creado_en, t.atendido_en, t.resuelto_en,
+                   t.descripcion, t.token_seguimiento, s.nombre AS sede,
+                   te.nombre AS equipo, f.descripcion AS falla,
+                   t.aula_reportada AS aula, t.piso_reportado AS piso,
+                   EXISTS (SELECT 1 FROM encuestas e WHERE e.ticket_id=t.id) AS encuesta_respondida
+            FROM tickets t JOIN sedes s ON s.id=t.sede_id
+            JOIN tipos_falla f ON f.id=t.tipo_falla_id
+            JOIN tipos_equipo te ON te.id=f.tipo_equipo_id
+            WHERE t.id=%s AND t.docente_id=%s
+            """, (reporte_id, docente["id"]),
+        )
+        ticket = cur.fetchone()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
+    if ticket["estado"] != "resuelto" or ticket["encuesta_respondida"]:
+        ticket["token_seguimiento"] = None
+    return ticket
+
+
 @app.get("/seguimiento/{token}")
-def seguimiento(token: str):
+def seguimiento(token: str, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
     """Enlace de seguimiento: el docente ve en qué estado va su reporte."""
     with conexion() as conn, conn.cursor() as cur:
+        docente = autenticar_docente(cur, cred)
         cur.execute(
             """
             SELECT t.id, t.estado, t.creado_en, t.atendido_en, t.resuelto_en,
@@ -873,9 +900,9 @@ def seguimiento(token: str):
             JOIN sedes s ON s.id = t.sede_id
             JOIN tipos_falla f ON f.id = t.tipo_falla_id
             JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
-            WHERE t.token_seguimiento = %s
+            WHERE t.token_seguimiento = %s AND t.docente_id = %s
             """,
-            (token,),
+            (token, docente["id"]),
         )
         ticket = cur.fetchone()
     if not ticket:

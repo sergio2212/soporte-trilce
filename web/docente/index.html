@@ -476,6 +476,7 @@ button.principal:hover:not(:disabled) { background:#9A3412; }
 button.secundario, html[data-theme="dark"] button.secundario { background:var(--surface); color:var(--ink); border:1px solid var(--line); }
 dialog.modal-dialog, html[data-theme="dark"] dialog.modal-dialog { background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:0 4px 20px rgba(0,0,0,.16); }
 button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); }
+a.enlace { color:var(--brand-dark); font-weight:700; min-height:44px; }
 .opcion, .equipo span, .piso span { font-weight:600; }
 .equipo svg { color:var(--brand-dark); }
 .tema-toggle, .tema-toggle:hover { width:44px; height:44px; border-radius:8px; border-color:var(--line); background:var(--surface); color:var(--ink); transform:none; }
@@ -804,6 +805,26 @@ button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); 
     <div id="mr-lista" style="display:grid;gap:10px"></div>
   </section>
 
+  <section id="detalle-reporte" class="oculto">
+    <button id="detalle-volver" class="enlace" type="button">← Mis reportes</button>
+    <div class="bloque">
+      <h2 id="detalle-titulo" tabindex="-1">Seguimiento del reporte</h2>
+      <p id="detalle-carga" class="aviso" role="status">Cargando reporte…</p>
+      <p id="detalle-error" class="error oculto" role="alert"></p>
+      <div id="detalle-contenido" class="oculto">
+        <p id="detalle-estado" class="aviso"></p>
+        <p id="detalle-fecha" class="aviso"></p>
+        <hr class="separador">
+        <h2>Seguimiento</h2>
+        <ol id="detalle-linea" class="linea"></ol>
+        <hr class="separador">
+        <h2>Resumen de la incidencia</h2>
+        <dl id="detalle-resumen" class="ficha"></dl>
+        <a id="detalle-encuesta" class="enlace oculto" style="display:inline-block;margin-top:20px" href="encuesta.html">Responder encuesta de satisfacción</a>
+      </div>
+    </div>
+  </section>
+
 </main>
 <p class="ayuda-pie">¿Necesitas ayuda? Si algo no funciona o es urgente, avisa directamente al área de Soporte.</p>
 <dialog id="modal-cerrar-sesion" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mcs-titulo" aria-describedby="mcs-desc">
@@ -852,7 +873,7 @@ try {
   }
 } catch (_) { /* Con almacenamiento no disponible se conserva el enlace QR original. */ }
 
-const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado", "mis-reportes"];
+const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado", "mis-reportes", "detalle-reporte"];
 function mostrar(id) {
   if (id !== "formulario" && id !== "cargando" && !navegandoHistorial) {
     navegacionFormulario = null;
@@ -1039,6 +1060,12 @@ function cerrarSesion(irAInicio = true) {
     if ($(id)) $(id).textContent = "";
   });
   if ($("mr-lista")) $("mr-lista").innerHTML = "";
+  $("i-recientes").replaceChildren();
+  $("detalle-linea").replaceChildren(); $("detalle-resumen").replaceChildren();
+  $("detalle-titulo").textContent = "Seguimiento del reporte";
+  $("detalle-estado").textContent = ""; $("detalle-fecha").textContent = "";
+  $("detalle-encuesta").removeAttribute("href"); $("detalle-encuesta").classList.add("oculto");
+  $("detalle-contenido").classList.add("oculto");
   if ($("k-reenvio-feedback")) $("k-reenvio-feedback").classList.add("oculto");
   $("k-recordarme").checked = false;
   if (irAInicio) mostrarInicio();
@@ -1236,6 +1263,14 @@ function navegarEtapa(id, registrar = false) {
 }
 window.addEventListener("popstate", (event) => {
   const state = event.state;
+  if (state && state.trilceVista === "reportes" && haySesion()) { mostrarMisReportes(false); return; }
+  if (state && state.trilceVista === "detalle" && haySesion()) {
+    let id = null; try { id = sessionStorage.getItem("docente_reporte_actual"); } catch (_) {}
+    if (id) { abrirDetalleReporte(id, false); return; }
+  }
+  if (!$('detalle-reporte').classList.contains('oculto') || !$('mis-reportes').classList.contains('oculto')) {
+    mostrarInicio(); return;
+  }
   if (state && state.trilceFormulario === navegacionFormulario && navegacionFormulario && haySesion()) {
     navegandoHistorial = true;
     mostrar("formulario");
@@ -1638,7 +1673,9 @@ function seguirEstado(token) {
   if (!token) return;
   const consultar = async () => {
     try {
-      const r = await fetch(API + "/seguimiento/" + encodeURIComponent(token));
+      const ident = leerIdentidad();
+      if (!ident || !ident.token) return;
+      const r = await fetch(API + "/seguimiento/" + encodeURIComponent(token), { headers: { Authorization: "Bearer " + ident.token }, cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
       pintarEstado(d.estado);
@@ -1689,8 +1726,10 @@ async function cargarRecientes(ident) {
     if (!datos.reportes.length) { lista.textContent = "Aún no tienes reportes enviados."; return; }
     const estados = { nuevo: "Pendiente", en_atencion: "En proceso", en_camino: "En proceso", solucionando: "En proceso", resuelto: "Cerrado" };
     for (const reporte of datos.reportes.slice(0, 3)) {
-      const fila = document.createElement("div");
+      const fila = document.createElement("button");
       fila.className = "reporte-item";
+      fila.type = "button";
+      fila.addEventListener("click", () => abrirDetalleReporte(reporte.id));
       const titulo = document.createElement("strong");
       titulo.textContent = "Reporte #" + reporte.id + " · " + reporte.equipo;
       const detalle = document.createElement("small");
@@ -2113,9 +2152,10 @@ $("enviado-otro").addEventListener("click", () => irAlFormulario(false));
 $("enviado-inicio").addEventListener("click", () => mostrarInicio());
 
 // Mis reportes (H-08)
-async function mostrarMisReportes() {
+async function mostrarMisReportes(registrar = true) {
   const id = leerIdentidad();
   if (!id || !id.token) return mostrarCorreo(false);
+  if (registrar !== false && (!history.state || history.state.trilceVista !== "reportes")) history.pushState({ trilceVista: "reportes" }, "");
   mostrar("mis-reportes");
   window.scrollTo({ top: 0 });
   $("mr-error").classList.add("oculto");
@@ -2124,9 +2164,12 @@ async function mostrarMisReportes() {
     const r = await fetch(API + "/docentes/mis-reportes", {
       headers: { Authorization: "Bearer " + id.token }, cache: "no-store"
     });
+    const sesion = leerIdentidad();
+    if (!sesion || sesion.token !== id.token || $("mis-reportes").classList.contains("oculto")) return;
     if (r.status === 401) { cerrarSesion(false); return mostrarCorreo(true); }
     if (!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
+    if (!leerIdentidad() || leerIdentidad().token !== id.token || $("mis-reportes").classList.contains("oculto")) return;
     if (!d.reportes.length) {
       $("mr-lista").innerHTML = '<p class="vacio">Aún no tienes reportes enviados.</p>';
       return;
@@ -2137,15 +2180,84 @@ async function mostrarMisReportes() {
       btn.className = "reporte-item";
       btn.type = "button";
       const estadoLabel = { nuevo: "Pendiente", en_atencion: "En proceso", en_camino: "En proceso", solucionando: "En proceso", resuelto: "Cerrado" }[t.estado] || t.estado;
-      btn.innerHTML = `<div class="reporte-item-cab"><span>Reporte #${t.id} · ${t.equipo}</span><span class="badge-estado ${t.estado === 'resuelto' ? 'resuelto' : ''}">${estadoLabel}</span></div><small>${t.sede} · Aula ${t.aula || '-'} · ${fechaLocal(t.creado_en)}</small><small>${t.falla}${t.descripcion ? ': ' + t.descripcion.slice(0, 60) : ''}</small>`;
+      const cab = document.createElement("div"); cab.className = "reporte-item-cab";
+      const titulo = document.createElement("span"); titulo.textContent = `Reporte #${t.id} · ${t.equipo}`;
+      const estado = document.createElement("span"); estado.className = "badge-estado" + (t.estado === "resuelto" ? " resuelto" : ""); estado.textContent = estadoLabel;
+      const lugar = document.createElement("small"); lugar.textContent = `${t.sede} · Aula ${t.aula || '-'} · ${fechaLocal(t.creado_en)}`;
+      const falla = document.createElement("small"); falla.textContent = t.falla + (t.descripcion ? ': ' + t.descripcion.slice(0, 60) : '');
+      cab.append(titulo, estado); btn.append(cab, lugar, falla);
+      btn.addEventListener("click", () => abrirDetalleReporte(t.id));
       $("mr-lista").appendChild(btn);
     }
   } catch (e) {
+    const sesion = leerIdentidad();
+    if (!sesion || sesion.token !== id.token || $("mis-reportes").classList.contains("oculto")) return;
     $("mr-error").textContent = "No se pudo cargar tus reportes. " + (e.message || "");
     $("mr-error").classList.remove("oculto");
     $("mr-lista").innerHTML = "";
   }
 }
+
+let consultaDetalle = 0;
+async function abrirDetalleReporte(reporteId, registrar = true) {
+  const ident = leerIdentidad();
+  if (!ident || !ident.token || !/^\d+$/.test(String(reporteId))) return mostrarCorreo(true);
+  if (registrar) {
+    if ($("mis-reportes").classList.contains("oculto")) history.pushState({ trilceVista: "reportes" }, "");
+    history.pushState({ trilceVista: "detalle" }, "");
+    try { sessionStorage.setItem("docente_reporte_actual", String(reporteId)); } catch (_) {}
+  }
+  const consulta = ++consultaDetalle;
+  mostrar("detalle-reporte");
+  $("detalle-contenido").classList.add("oculto"); $("detalle-error").classList.add("oculto");
+  $("detalle-carga").classList.remove("oculto"); $("detalle-titulo").textContent = "Seguimiento del reporte";
+  window.scrollTo({ top: 0 }); $("detalle-titulo").focus({ preventScroll: true });
+  try {
+    const respuesta = await fetch(API + "/docentes/mis-reportes/" + encodeURIComponent(reporteId), {
+      headers: { Authorization: "Bearer " + ident.token }, cache: "no-store"
+    });
+    const sesion = leerIdentidad();
+    if (consulta !== consultaDetalle || !sesion || sesion.token !== ident.token || $("detalle-reporte").classList.contains("oculto")) return;
+    if (respuesta.status === 401) { cerrarSesion(false); return mostrarCorreo(true); }
+    if (!respuesta.ok) throw new Error("No se pudo cargar el reporte. Vuelve a Mis reportes e inténtalo de nuevo.");
+    const t = await respuesta.json();
+    const actual = leerIdentidad();
+    if (consulta !== consultaDetalle || !actual || actual.token !== ident.token || $("detalle-reporte").classList.contains("oculto")) return;
+    const etapa = PASO_DOCENTE[t.estado];
+    if (etapa === undefined) throw new Error("El estado del reporte no está disponible.");
+    $("detalle-titulo").textContent = `Reporte #${t.id}`;
+    $("detalle-estado").textContent = `Estado actual: ${ETAPAS[etapa][1]}`;
+    $("detalle-fecha").textContent = `Registrado: ${fechaLocal(t.creado_en)}`;
+    const linea = $("detalle-linea"); linea.replaceChildren();
+    const fechas = [t.creado_en, t.atendido_en, t.resuelto_en];
+    ETAPAS.forEach(([, nombre], i) => {
+      const li = document.createElement("li");
+      li.className = i < etapa ? "hecho" : i === etapa ? "actual" : "";
+      if (i === etapa) li.setAttribute("aria-current", "step");
+      const titulo = document.createElement("b"); titulo.textContent = nombre;
+      const detalle = document.createElement("small");
+      detalle.textContent = (i < etapa ? "Completado" : i === etapa ? "Estado actual" : "Pendiente") + (fechas[i] ? " · " + fechaLocal(fechas[i]) : "");
+      li.append(titulo, detalle); linea.append(li);
+    });
+    const resumen = $("detalle-resumen"); resumen.replaceChildren();
+    const campos = [["Sede",t.sede],["Piso",t.piso],["Aula",t.aula],["Equipo",t.equipo],["Falla",t.falla]];
+    if (t.descripcion) campos.push(["Descripción adicional",t.descripcion]);
+    campos.forEach(([nombre, valor]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = nombre; dd.textContent = valor || "—"; resumen.append(dt, dd); });
+    const enlace = $("detalle-encuesta");
+    const disponible = t.estado === "resuelto" && !t.encuesta_respondida && !!t.token_seguimiento;
+    enlace.classList.toggle("oculto", !disponible);
+    if (disponible) enlace.href = "encuesta.html?t=" + encodeURIComponent(t.token_seguimiento);
+    else enlace.removeAttribute("href");
+    $("detalle-carga").classList.add("oculto"); $("detalle-contenido").classList.remove("oculto");
+  } catch (error) {
+    if (consulta !== consultaDetalle || $("detalle-reporte").classList.contains("oculto")) return;
+    $("detalle-carga").classList.add("oculto"); $("detalle-error").textContent = error.message || "No se pudo cargar el reporte."; $("detalle-error").classList.remove("oculto");
+  }
+}
+$("detalle-volver").addEventListener("click", () => {
+  if (history.state && history.state.trilceVista === "detalle") history.back();
+  else mostrarMisReportes();
+});
 $("mr-volver").addEventListener("click", () => mostrarInicio());
 $("enviado-mis").addEventListener("click", mostrarMisReportes);
 if ($("bd-reportes")) $("bd-reportes").addEventListener("click", mostrarMisReportes);
@@ -2173,9 +2285,15 @@ prepararCampoCorreo("g-usuario", "g-correo-aviso");
 
 (function arrancar() {
   let navGuardada = null;
+  let reporteGuardado = null;
   try { navGuardada = sessionStorage.getItem("docente_nav_id"); } catch (_) {}
+  try { reporteGuardado = sessionStorage.getItem("docente_reporte_actual"); } catch (_) {}
   if (haySesion() && navGuardada && history.state && history.state.trilceFormulario === navGuardada && ORDEN.includes(history.state.etapa)) {
     irAlFormulario(true, true);
+  } else if (haySesion() && history.state && history.state.trilceVista === "detalle" && reporteGuardado) {
+    abrirDetalleReporte(reporteGuardado, false);
+  } else if (haySesion() && history.state && history.state.trilceVista === "reportes") {
+    mostrarMisReportes(false);
   } else {
     mostrarInicio();
     cargarFormulario();
