@@ -1,6 +1,6 @@
 # Fase 6: dependencias y decisiones pendientes
 
-Base: `origin/main` en `1857533`. La rama incorpora presentación local, navegación por etapas y eliminación de prioridad de las respuestas destinadas al docente. El catálogo y las reglas de negocio siguen pendientes de la definición de prioridad de CPU.
+Base: `origin/main` en `1857533`. La rama incorpora presentación local, navegación por etapas, privacidad de prioridad y una migración de catálogo aplicada solo a PostgreSQL local.
 
 ## Referencia y arquitectura
 
@@ -10,15 +10,15 @@ El portal es HTML, CSS y JavaScript en un solo archivo. `main.py` expone API Fas
 
 ## Catálogo y datos históricos
 
-El catálogo local activo obtenido de `/catalogo` contiene PC, Internet, Impresora y Proyector. PC tiene «No enciende», «Se apagó sola» y «Otro problema»; Internet tiene «No hay internet» y «Wifi lento»; Impresora y Proyector tienen cuatro opciones cada uno, incluyendo «Otro problema». El catálogo real se obtiene de PostgreSQL; el frontend no debe sustituirlo por opciones fijas.
+El catálogo docente local contiene Monitor, CPU, Impresora, Proyector e Internet, cada uno con fallas propias y «Otro problema». Los nombres y fallas proceden de PostgreSQL. PC permanece para consultas y reportes históricos, pero deja de ofrecerse para reportes nuevos; las categorías no confirmadas también quedan excluidas de la oferta docente. Fallas equivalentes se agrupan en la oferta sin borrar sus registros.
 
-`tipos_falla.tipo_equipo_id`, `equipos.tipo_equipo_id` y referencias de tickets conectan categorías con historial, QR, inventario y reportes. Mantener PC y sus identificadores para datos existentes; agregar Monitor y CPU mediante migración versionada, idempotente y no destructiva cuando se aprueben fallas y reglas. No reasignar tickets antiguos. Verificar además el impacto en estadísticas, filtros, correos y ambos portales de gestión.
+`tipos_falla.tipo_equipo_id`, `equipos.tipo_equipo_id` y referencias de tickets conectan categorías con historial, QR, inventario y reportes. La migración `migrations/001_fase6_catalogo_docente.sql` inserta categorías y fallas sin reasignar ni eliminar registros. Se ejecutó dos veces en `trilce_local`; la segunda ejecución no insertó filas. Antes de cualquier publicación se debe revisar y aplicar la migración en el destino correspondiente, con su propio respaldo; no se ha ejecutado en producción.
 
 Fallas propuestas para revisión: Monitor: no enciende, pantalla negra, parpadeo, imagen distorsionada y otro; CPU: no enciende, apagado inesperado, reinicios, lentitud, congelamiento y otro; Impresora: no enciende, no imprime, atasco, impresión incompleta o borrosa, no reconoce la impresora y otro; Proyector: no enciende, no proyecta, imagen borrosa, no reconoce conexión y otro; Internet: sin conexión, lenta, intermitente, no conecta a Wi-Fi y otro. Evitar duplicados semánticos y mantener la descripción obligatoria para «Otro problema».
 
 ## Prioridad y contratos
 
-El backend calcula prioridad por equipo y si está en clase; soporte y administración la usan en listados, filtros, indicadores y plazos. La rama elimina prioridad de la creación, recuperación idempotente, reportes docentes y seguimiento; las consultas de soporte y administración la conservan. Se probó el contrato local. El código documenta Monitor con prioridad media por defecto; falta confirmar la equivalencia de CPU con PC antes de agregarla.
+El backend calcula prioridad por equipo y si está en clase; soporte y administración la usan en listados, filtros, indicadores y plazos. La rama elimina prioridad de la creación, recuperación idempotente, reportes docentes y seguimiento; las consultas de soporte y administración la conservan. En CPU, «No enciende» y «Se apaga inesperadamente» son críticas durante clase porque impiden operar el equipo; reinicios, lentitud, congelamiento y «Otro» son medias. Fuera de clase se aplica la reducción existente: crítica a media y media a baja. Los plazos existentes son 15, 30 y 50 minutos respectivamente. Monitor sigue la regla media existente. Se probaron seis combinaciones de CPU y las respuestas docentes no exponen la prioridad.
 
 ## Ubicación
 
@@ -26,8 +26,12 @@ El flujo manual actual exige piso y aula numérica con patrón 101–606; la tab
 
 ## Navegación pendiente
 
-La rama muestra una etapa por vez y usa History API con identificador efímero y nombre de etapa; no añade datos personales al estado del historial. Se comprobó avance y retroceso, restauración de borrador y cierre de sesión. Faltan pruebas completas de QR, invalidación de dependencias, avance nativo en móvil y navegación tras envío. El enlace QR existente todavía utiliza parámetros en la URL y requiere revisión de compatibilidad antes de cambiarlo.
+La rama muestra una etapa por vez y usa History API con identificador efímero y nombre de etapa. El identificador se conserva en `sessionStorage` para recuperar la asociación tras recargar; al cerrar sesión o enviar se invalida. El token del QR entrante se retira de la URL y del estado de historial y se conserva en la pestaña para la recarga. Se probaron QR válido e inválido, retroceso, avance, recarga, borrador y cierre. Las flechas de Brave se pulsaron en una ventana real; Android físico y gestos móviles no se probaron.
 
 ## Validación pendiente
 
-Las verificaciones parciales no constituyen una auditoría WCAG AA. Se probó teclado en el acceso y un flujo local en navegador; faltan las seis resoluciones solicitadas, pruebas móviles nativas y regresión integral. El control de tamaño de la herramienta de navegador no alteró las dimensiones efectivas del viewport. El objetivo de 30 segundos requiere una prueba específica con participantes y no se presenta como resultado alcanzado.
+Playwright con Brave permitió verificar los seis tamaños solicitados con dimensiones efectivas, ambos temas, formulario y modal, sin desbordamiento horizontal; se revisaron capturas de móvil. Se verificaron foco, teclado y flujos locales concretos, pero esto no equivale a una auditoría WCAG AA ni a una prueba en Android físico. El objetivo de 30 segundos requiere una prueba con participantes y no se presenta como resultado alcanzado.
+
+## Sesión
+
+«Cambiar correo» autenticado ejecutaba el mismo cierre de sesión y abría el acceso; no modificaba una cuenta ni conservaba una sesión diferente. Se eliminó esa opción y se conservó el cierre con confirmación y aviso de borrador. «Usar otro correo» permanece durante OTP, cuando aún no existe sesión activa.

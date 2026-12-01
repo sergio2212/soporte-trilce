@@ -474,6 +474,7 @@ button.principal, button.secundario, .opcion, .equipo span, .piso span, .reporte
 button.principal { background:#C2410C; color:#fff; min-height:48px; font-size:1rem; font-weight:700; }
 button.principal:hover:not(:disabled) { background:#9A3412; }
 button.secundario, html[data-theme="dark"] button.secundario { background:var(--surface); color:var(--ink); border:1px solid var(--line); }
+dialog.modal-dialog, html[data-theme="dark"] dialog.modal-dialog { background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:0 4px 20px rgba(0,0,0,.16); }
 button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); }
 .opcion, .equipo span, .piso span { font-weight:600; }
 .equipo svg { color:var(--brand-dark); }
@@ -481,6 +482,7 @@ button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); 
 .barra-envio, html[data-theme="dark"] .barra-envio { background:var(--surface); border-color:var(--line); backdrop-filter:none; }
 .paso-etiqueta, .ayuda { text-shadow:none; }
 .bloque.entra, .vivo i { animation:none; }
+.bloque, .banda, .barra-envio, .equipo span, .opcion, .piso span, .tema-toggle { transition:none; }
 .resumen-recientes { margin-top:32px; border-top:1px solid var(--line); padding-top:20px; }
 .resumen-recientes h2 { margin-bottom:12px; }
 .resumen-lista { display:grid; gap:8px; }
@@ -612,7 +614,6 @@ button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); 
       <div class="barra-sesion">
         <div><small>Cuenta activa</small><b id="i-correo"></b></div>
         <div class="sesion-acciones">
-          <button id="i-cambiar" class="enlace" type="button">Cambiar correo</button>
           <button id="i-cerrar" class="enlace" type="button">Cerrar sesión</button>
         </div>
       </div>
@@ -703,7 +704,6 @@ button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); 
       <div><small>Reportando como</small><b id="bd-correo"></b></div>
       <div class="sesion-acciones">
         <button id="bd-reportes" class="enlace" type="button">Mis reportes</button>
-        <button id="bd-salir" class="enlace" type="button">Cambiar correo</button>
         <button id="bd-cerrar" class="enlace" type="button">Cerrar sesión</button>
       </div>
     </div>
@@ -763,7 +763,7 @@ button.enlace, html[data-theme="dark"] button.enlace { color:var(--brand-dark); 
         <label class="campo" for="descripcion">Cuéntanos brevemente qué pasa <span class="req" aria-hidden="true">*</span></label>
         <textarea id="descripcion" rows="3" maxlength="300" placeholder="Ejemplo: El cable HDMI está suelto y el proyector parpadea." aria-required="true" aria-invalid="false" aria-describedby="desc-ayuda descripcion-error"></textarea>
         <div class="desc-meta">
-          <span id="desc-ayuda">Mínimo 10 caracteres con una breve descripción.</span>
+          <span id="desc-ayuda">Mínimo 10 caracteres y 3 letras.</span>
           <span id="desc-contador" class="contador-desc">0/300</span>
         </div>
         <p id="descripcion-error" class="error-campo oculto" role="alert"></p>
@@ -834,11 +834,30 @@ const CADA_MS = 4000;                 // cada cuánto se consulta el estado de l
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const tokenQR = params.get("t");      // ?t=...  (viene en el QR)
+let tokenQR = params.get("t");
+// El enlace QR llega por URL; se retira del historial tras guardarlo en esta pestaña.
+try {
+  if (tokenQR) {
+    sessionStorage.setItem("trilce_qr_contexto", JSON.stringify({ token: tokenQR, aula: params.get("aula") || "" }));
+    const limpia = new URL(location.href);
+    limpia.searchParams.delete("t");
+    limpia.searchParams.delete("aula");
+    history.replaceState({ ...(history.state || {}), trilceQr: true }, "", limpia.pathname + limpia.search + limpia.hash);
+  } else if (history.state && history.state.trilceQr) {
+    const contexto = JSON.parse(sessionStorage.getItem("trilce_qr_contexto") || "null");
+    if (contexto && typeof contexto.token === "string") {
+      tokenQR = contexto.token;
+      if (contexto.aula) params.set("aula", contexto.aula);
+    }
+  }
+} catch (_) { /* Con almacenamiento no disponible se conserva el enlace QR original. */ }
 
 const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado", "mis-reportes"];
 function mostrar(id) {
-  if (id !== "formulario" && id !== "cargando" && !navegandoHistorial) navegacionFormulario = null;
+  if (id !== "formulario" && id !== "cargando" && !navegandoHistorial) {
+    navegacionFormulario = null;
+    try { sessionStorage.removeItem("docente_nav_id"); } catch (_) {}
+  }
   for (const s of PANTALLAS) $(s).classList.toggle("oculto", s !== id);
   if (id !== "formulario") $("barra-envio").classList.add("oculto");
 }
@@ -938,6 +957,9 @@ function fechaLocal(iso) {
 const SVG = (d) => '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const ICONOS = {
   PC: SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+  Monitor: SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+  CPU: SVG('<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 10h6M12 18h.01"/>'),
+  Internet: SVG('<path d="M2 9a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>'),
   Impresora: SVG('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><rect x="7" y="14" width="10" height="7" rx="1"/>'),
   Proyector: SVG('<rect x="2" y="7" width="20" height="9" rx="2"/><circle cx="15" cy="11.5" r="2.5"/><path d="M6 11.5h3M6 19v-3M18 19v-3"/>'),
 };
@@ -1209,7 +1231,7 @@ function navegarEtapa(id, registrar = false) {
   $("paso-actual").textContent = "Paso " + (ORDEN.indexOf(id) + 1) + " de 5";
   const falla = document.querySelector('input[name="falla"]:checked');
   $("barra-envio").classList.toggle("oculto", id !== "paso-falla" || !falla);
-  if (registrar && navegacionFormulario) history.pushState({ trilceFormulario: navegacionFormulario, etapa: id }, "");
+  if (registrar && navegacionFormulario && !(history.state && history.state.trilceFormulario === navegacionFormulario && history.state.etapa === id)) history.pushState({ trilceFormulario: navegacionFormulario, etapa: id, trilceQr: !!tokenQR }, "");
   window.scrollTo({ top: 0 });
   const titulo = $(id).querySelector("h2");
   if (titulo) { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); }
@@ -1300,7 +1322,7 @@ async function _cargarFormulario() {
     const i = document.createElement("input"); i.type = "radio"; i.name = "equipo"; i.value = t.id;
     const s = document.createElement("span");
     s.innerHTML = ICONOS[t.nombre] || ICONO_OTRO;
-    s.append(document.createTextNode(t.nombre));
+    s.append(document.createTextNode(({ Monitor: "Monitor (pantalla)", CPU: "CPU (torre)" })[t.nombre] || t.nombre));
     l.append(i, s); cont.append(l);
   }
 
@@ -1374,7 +1396,7 @@ function resetearFormulario() {
   pintarPasos();
 }
 
-async function irAlFormulario(usarBorrador = false) {
+async function irAlFormulario(usarBorrador = false, recuperarHistorial = false) {
   mostrar("cargando");
   $("msg-cargando").textContent = "Conectando con el sistema…";
   const r = await cargarFormulario();
@@ -1393,7 +1415,13 @@ async function irAlFormulario(usarBorrador = false) {
     $("barra-envio").classList.remove("oculto");
   }
   pintarPasos();
+  if (recuperarHistorial) {
+    navegacionFormulario = history.state.trilceFormulario;
+    navegarEtapa(history.state.etapa);
+    return;
+  }
   navegacionFormulario = String(Date.now()) + Math.random().toString(36).slice(2);
+  try { sessionStorage.setItem("docente_nav_id", navegacionFormulario); } catch (_) {}
   let destino = "paso-clase";
   if (usarBorrador) {
     for (const paso of ORDEN) if (!$(paso).classList.contains("oculto") && !saltado(paso)) destino = paso;
@@ -1427,7 +1455,7 @@ $("aulas").addEventListener("change", (e) => {
 $("equipos").addEventListener("change", (e) => {
   const tipo = catalogo.find((t) => String(t.id) === e.target.value);
   if (!tipo) return;
-  const ARTICULO = { PC: "la PC", Proyector: "al proyector", Impresora: "a la impresora", Internet: "al internet" };
+  const ARTICULO = { PC: "la PC", Monitor: "al monitor", CPU: "a la CPU", Proyector: "al proyector", Impresora: "a la impresora", Internet: "al internet" };
   $("titulo-falla").textContent = "¿Qué le pasa " + (ARTICULO[tipo.nombre] || ("a " + tipo.nombre.toLowerCase())) + "?";
   const cont = $("fallas");
   cont.replaceChildren();
@@ -1461,9 +1489,6 @@ $("fallas").addEventListener("change", (e) => {
 
 [["r-nombre", "r-nombre-error"], ["r-apellido", "r-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); $("error-form").classList.add("oculto"); }));
 [["g-nombre", "g-nombre-error"], ["g-apellido", "g-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); avisoRegistro(""); }));
-$("bd-salir").addEventListener("click", (e) => {
-  abrirModalCerrarSesion(e.currentTarget, "cambiar");
-});
 $("bd-cerrar").addEventListener("click", (e) => {
   abrirModalCerrarSesion(e.currentTarget, "cerrar");
 });
@@ -1490,7 +1515,7 @@ $("formulario").addEventListener("submit", async (e) => {
   if (esOtro) {
     const letras = [...descripcion].filter((c) => /\p{L}/u.test(c)).length;
     if (descripcion.length < 10 || letras < 3) {
-      ponerErrorCampo("descripcion", "descripcion-error", "Describe el problema con al menos 10 caracteres que incluyan letras. Ejemplo: «El cable HDMI está suelto».");
+      ponerErrorCampo("descripcion", "descripcion-error", "Describe el problema con al menos 10 caracteres y 3 letras. Ejemplo: «El cable HDMI está suelto».");
       $("descripcion").focus();
       return mensajeForm("Describe el problema con más detalle.");
     }
@@ -1734,7 +1759,6 @@ $("i-registrar").addEventListener("click", () => {
   if (id) limpiarBorrador(id.correo);
   irAlFormulario(false);
 });
-$("i-cambiar").addEventListener("click", (e) => abrirModalCerrarSesion(e.currentTarget, "cambiar"));
 $("i-cerrar").addEventListener("click", (e) => abrirModalCerrarSesion(e.currentTarget, "cerrar"));
 $("i-login").addEventListener("click", () => mostrarCorreo(false));
 $("i-registro").addEventListener("click", () => mostrarRegistro());
@@ -1991,26 +2015,8 @@ $("k-reenviar").addEventListener("click", async () => {
 // Modal de confirmación de cierre de sesión y cambio de correo (H-21, H-25, H-26)
 let ultimoFocoModal = null;
 let cerrandoSesionModal = false;
-let modoModalActual = "cerrar";
 let scrollModalX = 0;
 let scrollModalY = 0;
-
-const MODOS_MODAL = {
-  cerrar: {
-    titulo: "¿Estás seguro de que quieres cerrar sesión?",
-    desc: "Para acceder nuevamente a tu cuenta, tendrás que iniciar sesión",
-    borrador: "Tienes un reporte sin enviar en borrador; si cierras sesión, se eliminará de este navegador.",
-    confirmar: "Cerrar sesión",
-    accion: () => cerrarSesion(true),
-  },
-  cambiar: {
-    titulo: "¿Estás seguro de que quieres cambiar de correo?",
-    desc: "Se cerrará tu sesión actual y tendrás que verificar tu identidad con el nuevo correo.",
-    borrador: "Si cambias de correo, perderás la información del reporte que estás completando.",
-    confirmar: "Cambiar correo",
-    accion: () => { cerrarSesion(false); mostrarCorreo(true); },
-  },
-};
 
 function elementosFondoModal() {
   return [document.querySelector("header.banda"), document.querySelector("main"), document.querySelector(".ayuda-pie"), $("barra-envio")].filter(Boolean);
@@ -2066,15 +2072,9 @@ function hayProgresoSinEnviar() {
   return false;
 }
 
-function abrirModalCerrarSesion(origen, modo = "cerrar") {
+function abrirModalCerrarSesion(origen) {
   const modal = $("modal-cerrar-sesion");
   if (modal.open) return;
-  modoModalActual = MODOS_MODAL[modo] ? modo : "cerrar";
-  const cfg = MODOS_MODAL[modoModalActual];
-  $("mcs-titulo").textContent = cfg.titulo;
-  $("mcs-desc").textContent = cfg.desc;
-  $("mcs-borrador-texto").textContent = cfg.borrador;
-  $("mcs-confirmar").textContent = cfg.confirmar;
   ultimoFocoModal = origen || document.activeElement;
   $("mcs-borrador-alerta").classList.toggle("oculto", !hayProgresoSinEnviar());
   bloquearFondoModal();
@@ -2106,9 +2106,8 @@ $("modal-cerrar-sesion").addEventListener("keydown", (e) => {
 $("mcs-confirmar").addEventListener("click", () => {
   if (cerrandoSesionModal) return;
   cerrandoSesionModal = true;
-  const cfg = MODOS_MODAL[modoModalActual] || MODOS_MODAL.cerrar;
   cerrarModalCerrarSesion(false, false);
-  cfg.accion();
+  cerrarSesion(true);
   cerrandoSesionModal = false;
 });
 
@@ -2175,8 +2174,14 @@ prepararCampoCorreo("c-usuario", "c-correo-aviso");
 prepararCampoCorreo("g-usuario", "g-correo-aviso");
 
 (function arrancar() {
-  mostrarInicio();
-  cargarFormulario();            // se prepara en segundo plano (también despierta el servidor)
+  let navGuardada = null;
+  try { navGuardada = sessionStorage.getItem("docente_nav_id"); } catch (_) {}
+  if (haySesion() && navGuardada && history.state && history.state.trilceFormulario === navGuardada && ORDEN.includes(history.state.etapa)) {
+    irAlFormulario(true, true);
+  } else {
+    mostrarInicio();
+    cargarFormulario();
+  }
 })();
 window.addEventListener("pageshow", (e) => {
   if (e.persisted && !haySesion()) {
