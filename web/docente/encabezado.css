@@ -29,6 +29,7 @@
 
 /* La navegación se subraya solo con un puntero capaz de hover. */
 a, button.enlace { text-decoration:none; }
+button.enlace { background:transparent; border:0; box-shadow:none; }
 @media (hover:hover) and (pointer:fine) {
   a:hover, button.enlace:hover { text-decoration:underline; }
 }
@@ -40,11 +41,11 @@ button, #encabezado-docente .tema-toggle, #encabezado-docente .cuenta-panel butt
   transition:background-color 180ms ease, box-shadow 180ms ease, filter 180ms ease !important;
 }
 @media (hover:hover) and (pointer:fine) {
-  button:not(:disabled):not([aria-disabled="true"]):hover, #encabezado-docente summary:hover {
+  button:not(.enlace):not(:disabled):not([aria-disabled="true"]):hover, #encabezado-docente summary:hover {
     box-shadow:var(--boton-sombra-hover);
   }
 }
-button:not(:disabled):not([aria-disabled="true"]):active, #encabezado-docente summary:active {
+button:not(.enlace):not(:disabled):not([aria-disabled="true"]):active, #encabezado-docente summary:active {
   box-shadow:var(--boton-sombra-activo);
 }
 @media (prefers-reduced-motion:reduce) {
