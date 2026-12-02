@@ -35,3 +35,7 @@ Playwright con Brave permitió verificar los seis tamaños solicitados con dimen
 ## Sesión
 
 «Cambiar correo» autenticado ejecutaba el mismo cierre de sesión y abría el acceso; no modificaba una cuenta ni conservaba una sesión diferente. Se eliminó esa opción y se conservó el cierre con confirmación y aviso de borrador. «Usar otro correo» permanece durante OTP, cuando aún no existe sesión activa.
+
+## Inicio y conteos
+
+El endpoint autenticado `/docentes/mis-reportes` conserva sus primeros 50 resultados por defecto y añade el nombre del docente y conteos agregados de todos sus tickets. «Pendientes de atención» cuenta exclusivamente el estado `nuevo`; los estados en proceso siguen incluidos en el total. El historial solicita `?todos=true` para ofrecer todos los reportes propios. Esa consulta completa puede requerir paginación si el volumen crece. No se cambió el esquema ni se exponen prioridades al docente.

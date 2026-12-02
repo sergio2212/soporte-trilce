@@ -836,7 +836,7 @@ def crear_ticket(
 
 
 @app.get("/docentes/mis-reportes")
-def docente_mis_reportes(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+def docente_mis_reportes(todos: bool = False, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
     """Devuelve exclusivamente los reportes del docente autenticado (H-08)."""
     with conexion() as conn, conn.cursor() as cur:
         docente = autenticar_docente(cur, cred)
@@ -851,13 +851,19 @@ def docente_mis_reportes(cred: Optional[HTTPAuthorizationCredentials] = Depends(
             JOIN tipos_falla f ON f.id = t.tipo_falla_id
             JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
             WHERE t.docente_id = %s
-            ORDER BY t.creado_en DESC
-            LIMIT 50
-            """,
+            ORDER BY t.creado_en DESC, t.id DESC
+            """ + ("" if todos else " LIMIT 50"),
             (docente["id"],),
         )
         reportes = cur.fetchall()
-    return {"reportes": reportes}
+        cur.execute(
+            """SELECT count(*) AS total,
+                      count(*) FILTER (WHERE estado = 'nuevo') AS pendientes,
+                      count(*) FILTER (WHERE estado = 'resuelto') AS cerrados
+               FROM tickets WHERE docente_id = %s""", (docente["id"],)
+        )
+        resumen = cur.fetchone()
+    return {"reportes": reportes, "docente": {"nombre": docente["nombre"], "apellido": docente["apellido"]}, "resumen": resumen}
 
 
 @app.get("/docentes/mis-reportes/{reporte_id}")
