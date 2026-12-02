@@ -490,6 +490,26 @@ a.enlace { color:var(--brand-dark); font-weight:700; min-height:44px; }
 .resumen-item { padding:12px 0; border-bottom:1px solid var(--line); }
 .resumen-item strong, .resumen-item span { display:block; }
 .resumen-item span { color:var(--muted); font-size:.9rem; }
+#mis-reportes, html[data-theme="dark"] #mis-reportes { padding:0; background:transparent; border:0; box-shadow:none; }
+.mr-cabecera { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:12px 0 24px; }
+.mr-cabecera h2 { font-size:1.55rem; margin:0 0 3px; }
+.mr-cabecera p { margin:0; color:var(--muted); font-size:.9rem; }
+button.mr-registrar { width:auto; min-width:124px; min-height:44px; padding:0 18px; font-size:.95rem; }
+.mr-filtros { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.mr-filtro { min-height:44px; padding:0 15px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:.88rem; font-weight:600; cursor:pointer; }
+.mr-filtro[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand-dark); }
+#mr-lista { display:grid; gap:8px; }
+#mr-lista .reporte-item { padding:16px 18px; border:1px solid var(--line); border-radius:8px; background:var(--surface); gap:5px; }
+#mr-lista .reporte-item:hover { border-color:var(--brand); background:var(--brand-soft); }
+#mr-lista .reporte-item-cab { font-size:.95rem; font-weight:700; align-items:flex-start; }
+#mr-lista .reporte-item-cab > span:first-child { overflow-wrap:anywhere; }
+#mr-lista .reporte-meta { color:var(--muted); font-size:.875rem; line-height:1.4; }
+#mr-lista .badge-estado { flex:none; font-size:.875rem; font-weight:600; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+#mr-lista .badge-estado.proceso { background:#e7f4fb; border-color:#9ac9de; color:#145673; }
+#mr-lista .badge-estado.resuelto { background:#e6f6ee; border-color:#a4d4b9; color:#17643a; }
+html[data-theme="dark"] #mr-lista .badge-estado.proceso { background:#183441; border-color:#24637c; color:#a3ddf4; }
+html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; border-color:#2b7354; color:#a6e8c3; }
+@media (max-width:380px) { .mr-cabecera { align-items:flex-start; } button.mr-registrar { min-width:0; padding:0 12px; } }
 @media (max-width:599px) { main { padding:30px 16px 120px; } .marca { padding:10px 16px; } }
 @media (min-width:960px) { main { max-width:600px; min-height:0; padding:64px 24px 120px; } .banda { position:relative; } }
 </style>
@@ -798,11 +818,19 @@ a.enlace { color:var(--brand-dark); font-weight:700; min-height:44px; }
 
   <!-- Mis reportes (H-08) -->
   <section id="mis-reportes" class="bloque oculto">
-    <button id="mr-volver" class="enlace" type="button" style="margin-bottom:10px">← Volver</button>
-    <h2>Mis reportes</h2>
-    <p class="aviso" style="margin:0 0 14px">Aquí ves únicamente los reportes enviados desde tu cuenta y su estado actual.</p>
+    <button id="mr-volver" class="enlace" type="button">← Inicio</button>
+    <div class="mr-cabecera">
+      <div><h2>Mis reportes</h2><p id="mr-conteo" role="status">Cargando reportes…</p></div>
+      <button id="mr-registrar" class="principal mr-registrar" type="button">＋ Registrar</button>
+    </div>
+    <div class="mr-filtros" role="group" aria-label="Filtrar reportes por estado">
+      <button class="mr-filtro" type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+      <button class="mr-filtro" type="button" data-filtro="proceso" aria-pressed="false">En proceso</button>
+      <button class="mr-filtro" type="button" data-filtro="resuelto" aria-pressed="false">Resueltos</button>
+    </div>
     <p id="mr-error" class="error oculto" role="alert"></p>
-    <div id="mr-lista" style="display:grid;gap:10px"></div>
+    <p id="mr-filtrado" class="sr-only" role="status" aria-live="polite"></p>
+    <div id="mr-lista"></div>
   </section>
 
   <section id="detalle-reporte" class="oculto">
@@ -1060,6 +1088,8 @@ function cerrarSesion(irAInicio = true) {
     if ($(id)) $(id).textContent = "";
   });
   if ($("mr-lista")) $("mr-lista").innerHTML = "";
+  $("mr-filtrado").textContent = "";
+  mrReportes = []; mrFiltro = "todos"; mrCargando = false;
   $("i-recientes").replaceChildren();
   $("detalle-linea").replaceChildren(); $("detalle-resumen").replaceChildren();
   $("detalle-titulo").textContent = "Seguimiento del reporte";
@@ -2152,6 +2182,42 @@ $("enviado-otro").addEventListener("click", () => irAlFormulario(false));
 $("enviado-inicio").addEventListener("click", () => mostrarInicio());
 
 // Mis reportes (H-08)
+let mrReportes = [];
+let mrFiltro = "todos";
+let mrCargando = false;
+function pintarMisReportes() {
+  const lista = $("mr-lista");
+  lista.replaceChildren();
+  const filtrados = mrReportes.filter((t) => mrFiltro === "todos" || (mrFiltro === "resuelto" ? t.estado === "resuelto" : ["en_atencion", "en_camino", "solucionando"].includes(t.estado)));
+  document.querySelectorAll(".mr-filtro").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filtro === mrFiltro)));
+  $("mr-filtrado").textContent = `${filtrados.length} ${filtrados.length === 1 ? "reporte mostrado" : "reportes mostrados"}.`;
+  if (!filtrados.length) {
+    const vacio = document.createElement("p"); vacio.className = "vacio";
+    vacio.textContent = mrReportes.length ? "No tienes reportes en esta categoría." : "Aún no tienes reportes enviados.";
+    lista.appendChild(vacio); return;
+  }
+  for (const t of filtrados) {
+    const btn = document.createElement("button"); btn.className = "reporte-item"; btn.type = "button";
+    const etiqueta = { nuevo: "Pendiente", en_atencion: "En proceso", en_camino: "En proceso", solucionando: "En proceso", resuelto: "Cerrado" }[t.estado] || t.estado;
+    const cab = document.createElement("div"); cab.className = "reporte-item-cab";
+    const titulo = document.createElement("span"); titulo.textContent = t.falla;
+    const estado = document.createElement("span"); estado.className = "badge-estado" + (t.estado === "resuelto" ? " resuelto" : t.estado !== "nuevo" ? " proceso" : ""); estado.textContent = etiqueta;
+    const meta = document.createElement("small"); meta.className = "reporte-meta";
+    meta.textContent = `Reporte #${t.id} · ${t.sede} · Aula ${t.aula || '—'} · ${fechaLocal(t.creado_en)}`;
+    cab.append(titulo, estado); btn.append(cab, meta);
+    btn.addEventListener("click", () => abrirDetalleReporte(t.id)); lista.appendChild(btn);
+  }
+}
+document.querySelectorAll(".mr-filtro").forEach((b) => b.addEventListener("click", () => {
+  if (mrCargando) return;
+  mrFiltro = b.dataset.filtro; pintarMisReportes();
+}));
+$("mr-registrar").addEventListener("click", () => {
+  const id = leerIdentidad();
+  if (!id) return mostrarCorreo(true);
+  if (tieneBorrador(id.correo)) return mostrarInicio();
+  irAlFormulario(false);
+});
 async function mostrarMisReportes(registrar = true) {
   const id = leerIdentidad();
   if (!id || !id.token) return mostrarCorreo(false);
@@ -2159,6 +2225,8 @@ async function mostrarMisReportes(registrar = true) {
   mostrar("mis-reportes");
   window.scrollTo({ top: 0 });
   $("mr-error").classList.add("oculto");
+  mrReportes = []; mrCargando = true;
+  $("mr-conteo").textContent = "Cargando reportes…";
   $("mr-lista").innerHTML = '<p class="aviso">Cargando…</p>';
   try {
     const r = await fetch(API + "/docentes/mis-reportes", {
@@ -2170,30 +2238,15 @@ async function mostrarMisReportes(registrar = true) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
     if (!leerIdentidad() || leerIdentidad().token !== id.token || $("mis-reportes").classList.contains("oculto")) return;
-    if (!d.reportes.length) {
-      $("mr-lista").innerHTML = '<p class="vacio">Aún no tienes reportes enviados.</p>';
-      return;
-    }
-    $("mr-lista").innerHTML = "";
-    for (const t of d.reportes) {
-      const btn = document.createElement("button");
-      btn.className = "reporte-item";
-      btn.type = "button";
-      const estadoLabel = { nuevo: "Pendiente", en_atencion: "En proceso", en_camino: "En proceso", solucionando: "En proceso", resuelto: "Cerrado" }[t.estado] || t.estado;
-      const cab = document.createElement("div"); cab.className = "reporte-item-cab";
-      const titulo = document.createElement("span"); titulo.textContent = `Reporte #${t.id} · ${t.equipo}`;
-      const estado = document.createElement("span"); estado.className = "badge-estado" + (t.estado === "resuelto" ? " resuelto" : ""); estado.textContent = estadoLabel;
-      const lugar = document.createElement("small"); lugar.textContent = `${t.sede} · Aula ${t.aula || '-'} · ${fechaLocal(t.creado_en)}`;
-      const falla = document.createElement("small"); falla.textContent = t.falla + (t.descripcion ? ': ' + t.descripcion.slice(0, 60) : '');
-      cab.append(titulo, estado); btn.append(cab, lugar, falla);
-      btn.addEventListener("click", () => abrirDetalleReporte(t.id));
-      $("mr-lista").appendChild(btn);
-    }
+    mrReportes = d.reportes; mrCargando = false;
+    $("mr-conteo").textContent = mrReportes.length === 50 ? "50 reportes más recientes." : `${mrReportes.length} ${mrReportes.length === 1 ? "reporte registrado" : "reportes registrados"}.`;
+    pintarMisReportes();
   } catch (e) {
     const sesion = leerIdentidad();
     if (!sesion || sesion.token !== id.token || $("mis-reportes").classList.contains("oculto")) return;
     $("mr-error").textContent = "No se pudo cargar tus reportes. " + (e.message || "");
     $("mr-error").classList.remove("oculto");
+    mrCargando = false; $("mr-conteo").textContent = "No se pudo obtener el total.";
     $("mr-lista").innerHTML = "";
   }
 }
