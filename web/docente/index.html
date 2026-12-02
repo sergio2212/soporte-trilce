@@ -186,10 +186,7 @@
   .reporte-cab { margin: 0 0 12px; }
   .reporte-cab b { display: block; font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
   .reporte-cab span { color: var(--muted); font-size: .9rem; }
-  .barra-sesion { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
-  .barra-sesion h2 { margin: 0; font-size: 1.2rem; }
-  .barra-sesion small { color: var(--muted); display: block; font-weight: 600; font-size: .85rem; }
-  .sesion-acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .acciones-formulario { display:flex; justify-content:flex-end; margin:0 0 14px; }
   .check-linea { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: .92rem; font-weight: 600; cursor: pointer; min-height: 40px; }
   .check-linea input { width: 18px; height: 18px; accent-color: var(--brand); cursor: pointer; }
   .codigo-input { width: 100%; font: inherit; font-size: 1.5rem; font-weight: 800; letter-spacing: .35em; text-align: center; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
@@ -368,7 +365,6 @@
   html[data-theme="dark"] button.secundario:hover { background: rgba(255,255,255,.08); }
   html[data-theme="dark"] button.enlace { color: #9ED0DA; }
   html[data-theme="dark"] .codigo-input { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #fff; }
-  html[data-theme="dark"] .barra-sesion { background: rgba(130,184,194,.10); border: 1px solid rgba(130,184,194,.22); padding: 8px 12px; border-radius: 12px; }
   button.atras, button.enlace { min-height: 44px; display: inline-flex; align-items: center; }
   #bd-salir, #bd-reportes { min-height: 44px; }
   .aviso-estado { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #ECFDF5; border: 1.5px solid #1E9E57; color: #14532D; font-size: .92rem; line-height: 1.45; }
@@ -400,8 +396,6 @@
   html[data-theme="dark"] dialog.modal-dialog { background: #141416; color: #fff; border-color: rgba(255,255,255,.18); }
   html[data-theme="dark"] dialog.modal-dialog p { color: #C5CDD2; }
   html[data-theme="dark"] .alerta-borrador { background: rgba(234,88,12,.16); border-color: #FB923C; color: #FFEDD5; }
-  html[data-theme="dark"] .barra-sesion small { color: #9ED0DA; }
-  html[data-theme="dark"] .barra-sesion b { color: #fff; }
   html[data-theme="dark"] .error { color: #FFB4A8; background: rgba(255,107,87,.12); border-left-color: #FF6B57; }
   html[data-theme="dark"] .error-campo { color: #FFB4A8; }
   html[data-theme="dark"] .req { color: #FF8A7A; }
@@ -525,7 +519,8 @@ body:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) .ayuda-pie { display:
 .panel-recientes-cab h2 { margin:0; }
 .panel-recientes-cab button.enlace { min-height:44px; white-space:nowrap; }
 .panel-recientes .resumen-lista { display:block; }
-.panel-recientes .reporte-item, html[data-theme="dark"] .panel-recientes .reporte-item { display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:12px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--surface); padding:16px 20px; color:var(--ink); transition:background-color .15s; }
+.panel-recientes .reporte-item { display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:12px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--surface); padding:16px 20px; color:var(--ink); transition:background-color .15s; }
+html[data-theme="dark"] .panel-recientes .reporte-item { background:var(--surface); border-color:var(--line); color:var(--ink); }
 .panel-recientes .reporte-item:last-child { border-bottom:0; }
 .panel-recientes .reporte-item:hover, html[data-theme="dark"] .panel-recientes .reporte-item:hover { background:var(--brand-soft); }
 .panel-equipo-icono { display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--line); border-radius:8px; color:var(--brand-dark); }
@@ -785,11 +780,8 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
 
   <!-- Formulario por pasos -->
   <form id="formulario" class="oculto" novalidate autocomplete="off">
-    <div class="barra-sesion">
-      <div><small>Reportando como</small><b id="bd-correo"></b></div>
-      <div class="sesion-acciones">
-        <button id="bd-reportes" class="enlace" type="button">Mis reportes</button>
-      </div>
+    <div class="acciones-formulario">
+      <button id="bd-reportes" class="enlace" type="button">Mis reportes</button>
     </div>
     <section id="bloque-nombre" class="bloque oculto">
       <h2>Primera vez: ¿cómo te llamas?</h2>
@@ -1149,7 +1141,7 @@ function cerrarSesion(irAInicio = true) {
   ["c-usuario", "g-nombre", "g-apellido", "g-usuario", "r-nombre", "r-apellido", "k-codigo"].forEach((id) => {
     if ($(id)) $(id).value = "";
   });
-  ["bd-correo", "i-correo", "k-aviso"].forEach((id) => {
+  ["i-correo", "k-aviso"].forEach((id) => {
     if ($(id)) $(id).textContent = "";
   });
   if ($("mr-lista")) $("mr-lista").innerHTML = "";
@@ -1535,7 +1527,6 @@ async function irAlFormulario(usarBorrador = false, recuperarHistorial = false) 
   if (!r.ok) return fallo(r.msg, () => irAlFormulario(usarBorrador));
   const ident = leerIdentidad();
   if (!ident) return mostrarCorreo();
-  $("bd-correo").textContent = ident.correo;
   $("bloque-nombre").classList.toggle("oculto", ident.listo);
   resetearFormulario();
   restaurandoEtapas = true;
