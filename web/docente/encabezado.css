@@ -18,7 +18,6 @@
 #encabezado-docente .cuenta-panel strong, #encabezado-docente .cuenta-panel small { display:block; overflow-wrap:anywhere; }
 #encabezado-docente .cuenta-panel small { margin:4px 0 12px; color:var(--muted); }
 #encabezado-docente .cuenta-panel button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:8px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; cursor:pointer; text-align:left; }
-#encabezado-docente .cuenta-panel button:hover { background:var(--brand-soft); }
 #encabezado-docente .cuenta-panel button svg { width:18px; height:18px; flex:none; }
 .encabezado-confirmacion { max-width:min(440px,calc(100vw - 32px)); border:1px solid var(--line); border-radius:8px; padding:24px; background:var(--surface); color:var(--ink); }
 .encabezado-confirmacion::backdrop { background:#0009; }
@@ -34,3 +33,20 @@ a, button.enlace { text-decoration:none; }
   a:hover, button.enlace:hover { text-decoration:underline; }
 }
 a:focus-visible, button.enlace:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+
+/* Interacción coherente para botones y el avatar en ambas páginas. */
+:root { --boton-sombra-hover:inset 0 0 0 100vmax rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.14); --boton-sombra-activo:inset 0 0 0 100vmax rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.12); }
+button, #encabezado-docente .tema-toggle, #encabezado-docente .cuenta-panel button, #encabezado-docente summary {
+  transition:background-color 180ms ease, box-shadow 180ms ease, filter 180ms ease !important;
+}
+@media (hover:hover) and (pointer:fine) {
+  button:not(:disabled):not([aria-disabled="true"]):hover, #encabezado-docente summary:hover {
+    box-shadow:var(--boton-sombra-hover);
+  }
+}
+button:not(:disabled):not([aria-disabled="true"]):active, #encabezado-docente summary:active {
+  box-shadow:var(--boton-sombra-activo);
+}
+@media (prefers-reduced-motion:reduce) {
+  button, #encabezado-docente .tema-toggle, #encabezado-docente .cuenta-panel button, #encabezado-docente summary { transition:none !important; }
+}

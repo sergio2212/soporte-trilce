@@ -31,8 +31,7 @@
   .cara { min-width:0; border:2px solid var(--line); background:#fff; border-radius:14px; padding:10px 0 8px; cursor:pointer; font:inherit; color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:4px; transition:transform .12s, border-color .12s, background .12s; }
   .cara .emoji { font-size:1.7rem; line-height:1; filter:grayscale(.85); opacity:.75; transition:filter .12s, opacity .12s; }
   .cara .txt { font-size:.6rem; font-weight:700; line-height:1.15; max-width:100%; overflow-wrap:anywhere; hyphens:auto; text-align:center; color:var(--muted); }
-  .cara:hover .emoji { filter:none; opacity:1; }
-  .cara[aria-checked="true"] { border-color:var(--brand); background:var(--brand-soft); transform:translateY(-3px); }
+  .cara[aria-checked="true"] { border-color:var(--brand); background:var(--brand-soft); }
   .cara[aria-checked="true"] .emoji { filter:none; opacity:1; }
   .cara[aria-checked="true"] .txt { color:var(--brand-dark); }
   .cara:focus-visible, .op:focus-within { outline:3px solid color-mix(in srgb, var(--brand) 40%, transparent); outline-offset:2px; }
@@ -61,7 +60,6 @@
   .bloque { padding:24px; }
   .cara,.op,textarea,.reporte { border-radius:8px; background:var(--surface); color:var(--ink); border-color:var(--line); }
   .cara .txt { font-size:.75rem; }
-  .cara:hover { transform:none; }
   button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
 </style>
 <link rel="stylesheet" href="encabezado.css">
