@@ -370,7 +370,7 @@
   html[data-theme="dark"] .codigo-input { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #fff; }
   html[data-theme="dark"] .barra-sesion { background: rgba(130,184,194,.10); border: 1px solid rgba(130,184,194,.22); padding: 8px 12px; border-radius: 12px; }
   button.atras, button.enlace { min-height: 44px; display: inline-flex; align-items: center; }
-  #bd-salir, #bd-cerrar, #bd-reportes { min-height: 44px; }
+  #bd-salir, #bd-reportes { min-height: 44px; }
   .aviso-estado { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #ECFDF5; border: 1.5px solid #1E9E57; color: #14532D; font-size: .92rem; line-height: 1.45; }
   .aviso-estado.procesando { background: #FFF7ED; border-color: var(--brand); color: #7C2D12; }
   .aviso-estado svg { flex: none; margin-top: 2px; }
@@ -783,7 +783,6 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
       <div><small>Reportando como</small><b id="bd-correo"></b></div>
       <div class="sesion-acciones">
         <button id="bd-reportes" class="enlace" type="button">Mis reportes</button>
-        <button id="bd-cerrar" class="enlace" type="button">Cerrar sesión</button>
       </div>
     </div>
     <section id="bloque-nombre" class="bloque oculto">
@@ -1616,9 +1615,6 @@ $("fallas").addEventListener("change", (e) => {
 
 [["r-nombre", "r-nombre-error"], ["r-apellido", "r-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); $("error-form").classList.add("oculto"); }));
 [["g-nombre", "g-nombre-error"], ["g-apellido", "g-apellido-error"]].forEach(([id, eid]) => $(id).addEventListener("input", () => { ponerErrorCampo(id, eid, ""); avisoRegistro(""); }));
-$("bd-cerrar").addEventListener("click", (e) => {
-  abrirModalCerrarSesion(e.currentTarget, "cerrar");
-});
 
 function mensajeForm(texto) {
   const err = $("error-form");

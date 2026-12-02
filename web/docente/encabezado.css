@@ -27,3 +27,10 @@
 .encabezado-confirmacion button { min-height:44px; padding:8px 14px; font:inherit; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
 .encabezado-confirmacion .confirmar { background:var(--brand); color:var(--surface); }
 @media(max-width:480px) { #encabezado-docente .marca { padding:8px 12px; gap:6px; } #encabezado-docente #sub-marca { font-size:.7rem; } }
+
+/* La navegación se subraya solo con un puntero capaz de hover. */
+a, button.enlace { text-decoration:none; }
+@media (hover:hover) and (pointer:fine) {
+  a:hover, button.enlace:hover { text-decoration:underline; }
+}
+a:focus-visible, button.enlace:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
