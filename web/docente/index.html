@@ -34,7 +34,6 @@
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--bg); }
   #fondo-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; pointer-events: none; }
   #fondo-velo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(255,248,242,.86), rgba(255,248,242,.80)); }
-  .ayuda-pie { max-width: 560px; margin: 8px auto 0; padding: 0 20px 36px; text-align: center; color: var(--muted); font-size: .92rem; }
   body {
     margin: 0; background: transparent; color: var(--ink);
     font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -283,7 +282,6 @@
   /* Textos que quedan sobre el fondo de puntos (se les da un halo blanco para que se lean) */
   .paso-etiqueta, .ayuda { text-shadow: 0 0 8px #fff, 0 0 3px #fff; }
   .barra-envio { z-index: 50; background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid rgba(232,93,53,.25); }
-  body:has(#barra-envio:not(.oculto)) .ayuda-pie { padding-bottom: 120px; }
 
   /* ---------- Cabecera de borde a borde: naranja suave y minimalista ---------- */
   .banda {
@@ -424,7 +422,6 @@
   .pintura .mancha { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: scale(0); }
   .pintura .salpica { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; transform: scale(0); }
 
-  .ayuda-pie { position: relative; z-index: 2; max-width: 480px; margin: 6px auto 0; padding: 0 20px 36px; text-align: center; font-size: .88rem; color: var(--muted); }
 
 
   .fondo-matematico { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -483,8 +480,7 @@ a.enlace { color:var(--brand-dark); font-weight:700; min-height:44px; }
 .resumen-item strong, .resumen-item span { display:block; }
 .resumen-item span { color:var(--muted); font-size:.9rem; }
 /* Inicio autenticado: espacio amplio sin alterar el formulario. */
-main:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) { max-width:1100px; padding-top:48px; }
-body:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) .ayuda-pie { display:none; }
+main:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) { max-width:1100px; padding-top:48px; padding-bottom:36px; }
 .cuenta-menu { position:relative; flex:none; }
 .cuenta-menu summary { list-style:none; cursor:pointer; display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--ink); font-weight:700; }
 .cuenta-menu summary::-webkit-details-marker { display:none; }
@@ -508,10 +504,6 @@ body:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) .ayuda-pie { display:
 .panel-registrar-texto { min-width:0; }
 .panel-icono { flex:none; display:grid; place-items:center; width:46px; height:46px; border-radius:8px; background:var(--brand-soft); color:var(--brand-dark); }
 .panel-icono svg { width:24px; height:24px; }
-.panel-ayuda { display:flex; gap:12px; align-items:flex-start; padding:18px 20px; margin-top:16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
-.panel-ayuda svg { width:20px; height:20px; color:var(--brand-dark); flex:none; }
-.panel-ayuda strong { display:block; margin-bottom:3px; }
-.panel-ayuda p { color:var(--muted); margin:0; font-size:.9rem; }
 .panel-recientes { padding:0; overflow:hidden; }
 .panel-recientes-cab { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 20px; border-bottom:1px solid var(--line); }
 .panel-recientes-cab h2 { margin:0; }
@@ -535,7 +527,7 @@ html[data-theme="dark"] .panel-recientes .reporte-item { background:var(--surfac
 html[data-theme="dark"] .panel-recientes .badge-estado.proceso { background:#183441; border-color:#24637c; color:#a3ddf4; }
 html[data-theme="dark"] .panel-recientes .badge-estado.resuelto { background:#18382d; border-color:#2b7354; color:#a6e8c3; }
 .panel-recientes .vacio { padding:30px 20px; margin:0; }
-@media(max-width:700px) { main:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) { padding-top:28px; } .panel-columnas { display:flex; flex-direction:column; align-items:stretch; } .panel-columnas > div { display:contents; } .panel-recientes { order:2; } .panel-ayuda { order:3; margin-top:0; } .panel-kpi { padding:14px 10px; } .panel-kpi strong { font-size:1.3rem; } .panel-kpi span { font-size:.8rem; } }
+@media(max-width:700px) { main:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) { padding-top:28px; } .panel-columnas { display:flex; flex-direction:column; align-items:stretch; } .panel-columnas > div { display:contents; } .panel-recientes { order:2; } .panel-kpi { padding:14px 10px; } .panel-kpi strong { font-size:1.3rem; } .panel-kpi span { font-size:.8rem; } }
 @media(max-width:390px) { .panel-recientes .reporte-item { grid-template-columns:36px minmax(0,1fr); padding:14px; gap:10px; } .panel-equipo-icono { width:36px; height:36px; } .panel-reporte-lado { grid-column:2; } }
 @media(prefers-reduced-motion:reduce) { .panel-recientes .reporte-item { transition:none; } }
 #mis-reportes, html[data-theme="dark"] #mis-reportes { padding:0; background:transparent; border:0; box-shadow:none; }
@@ -694,7 +686,6 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
             <button id="i-continuar-borrador" class="principal oculto" type="button">Continuar borrador</button>
             <button id="i-registrar" class="principal" type="button">Registrar incidencia</button>
           </section>
-          <aside class="panel-ayuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.3 2.3 0 1 1 3.6 1.9c-1 .7-1.4 1.1-1.4 2.1M12 17h.01"/></svg><div><strong>¿Necesitas ayuda?</strong><p>Comunícate con el área de Soporte de tu sede.</p></div></aside>
         </div>
         <section class="panel-tarjeta panel-recientes" aria-labelledby="panel-recientes-titulo">
           <div class="panel-recientes-cab"><h2 id="panel-recientes-titulo">Reportes recientes</h2><button id="i-reportes" class="enlace" type="button">Ver todos</button></div>
@@ -907,7 +898,7 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
   </section>
 
 </main>
-<p class="ayuda-pie">¿Necesitas ayuda? Si algo no funciona o es urgente, avisa directamente al área de Soporte.</p>
+<p class="ayuda-pie" data-ayuda-compartida></p>
 <dialog id="modal-nuevo-reporte" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mnr-titulo" aria-describedby="mnr-desc">
   <h2 id="mnr-titulo">¿Deseas iniciar un nuevo reporte?</h2>
   <p id="mnr-desc">Si continúas, se eliminará la información de tu borrador actual. Esta acción no se puede deshacer.</p>

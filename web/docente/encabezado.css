@@ -62,3 +62,7 @@ html[data-theme="dark"] { --cabecera-hover:#34383d; }
   #encabezado-docente summary:hover #cuenta-iniciales { background:transparent; }
 }
 #encabezado-docente .tema-toggle:active, #encabezado-docente summary:active { background:var(--cabecera-hover); box-shadow:none; }
+
+/* Pie de ayuda compartido por todas las pantallas docentes. */
+.ayuda-pie { position:relative; z-index:2; max-width:480px; margin:6px auto 0; padding:0 20px 36px; text-align:center; font-size:.88rem; color:var(--muted); }
+body:has(#barra-envio:not(.oculto)) .ayuda-pie { padding-bottom:120px; }
