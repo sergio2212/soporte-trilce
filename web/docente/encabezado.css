@@ -5,11 +5,11 @@
 #encabezado-docente .marca-texto { min-width:0; line-height:1.2; }
 #encabezado-docente .marca-titulo { display:block; font-size:1rem; font-weight:800; margin:0; }
 #encabezado-docente #sub-marca { display:block; color:var(--muted); font-size:.78rem; }
-#encabezado-docente .tema-toggle { margin-left:auto; width:44px; height:44px; flex:none; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer; }
+#encabezado-docente .tema-toggle { margin-left:auto; width:44px; height:44px; flex:none; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; box-shadow:none; color:var(--ink); cursor:pointer; }
 #encabezado-docente .tema-toggle svg { width:20px; height:20px; }
 #encabezado-docente .cuenta-menu { position:relative; flex:none; }
 #encabezado-docente .cuenta-menu.oculto { display:none !important; }
-#encabezado-docente summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:4px; width:auto; height:44px; padding:0; border:0; background:transparent; color:var(--ink); }
+#encabezado-docente summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:4px; width:auto; height:44px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--ink); }
 #encabezado-docente summary::-webkit-details-marker { display:none; }
 #encabezado-docente summary:focus-visible, #encabezado-docente button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
 #encabezado-docente #cuenta-iniciales { display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:var(--surface); font-size:.85rem; font-weight:700; }
@@ -50,3 +50,15 @@ button:not(:disabled):not([aria-disabled="true"]):active, #encabezado-docente su
 @media (prefers-reduced-motion:reduce) {
   button, #encabezado-docente .tema-toggle, #encabezado-docente .cuenta-panel button, #encabezado-docente summary { transition:none !important; }
 }
+
+/* Iconos y estados de cabecera compartidos en portal y encuesta. */
+#encabezado-docente .tema-sol { display:none; }
+html[data-theme="dark"] #encabezado-docente .tema-luna { display:none; }
+html[data-theme="dark"] #encabezado-docente .tema-sol { display:block; }
+:root { --cabecera-hover:#eef0f2; }
+html[data-theme="dark"] { --cabecera-hover:#34383d; }
+@media (hover:hover) and (pointer:fine) {
+  #encabezado-docente .tema-toggle:hover, #encabezado-docente summary:hover { background:var(--cabecera-hover); box-shadow:none; }
+  #encabezado-docente summary:hover #cuenta-iniciales { background:transparent; }
+}
+#encabezado-docente .tema-toggle:active, #encabezado-docente summary:active { background:var(--cabecera-hover); box-shadow:none; }
