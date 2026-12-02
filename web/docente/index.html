@@ -910,6 +910,14 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
 
 </main>
 <p class="ayuda-pie">¿Necesitas ayuda? Si algo no funciona o es urgente, avisa directamente al área de Soporte.</p>
+<dialog id="modal-nuevo-reporte" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mnr-titulo" aria-describedby="mnr-desc">
+  <h2 id="mnr-titulo">¿Deseas iniciar un nuevo reporte?</h2>
+  <p id="mnr-desc">Si continúas, se eliminará la información de tu borrador actual. Esta acción no se puede deshacer.</p>
+  <div class="modal-acciones">
+    <button id="mnr-cancelar" class="secundario" type="button">Cancelar</button>
+    <button id="mnr-confirmar" class="principal" type="button">Iniciar reporte nuevo</button>
+  </div>
+</dialog>
 <dialog id="modal-cerrar-sesion" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mcs-titulo" aria-describedby="mcs-desc">
   <h2 id="mcs-titulo">¿Estás seguro de que quieres cerrar sesión?</h2>
   <p id="mcs-desc">Para acceder nuevamente a tu cuenta, tendrás que iniciar sesión</p>
@@ -1911,7 +1919,10 @@ $("c-volver").addEventListener("click", mostrarInicio);
 $("i-continuar-borrador").addEventListener("click", () => irAlFormulario(true));
 $("i-registrar").addEventListener("click", () => {
   const id = leerIdentidad();
-  if (id) limpiarBorrador(id.correo);
+  if (id && tieneBorrador(id.correo)) {
+    abrirModalNuevoReporte();
+    return;
+  }
   irAlFormulario(false);
 });
 document.addEventListener("trilce:solicitar-cierre", () => abrirModalCerrarSesion($("cuenta-avatar")));
@@ -2178,15 +2189,15 @@ function elementosFondoModal() {
 }
 
 function impedirScrollFondo(e) {
-  const modal = $("modal-cerrar-sesion");
-  if (!modal || !modal.open) return;
+  const modal = document.querySelector("dialog.modal-dialog[open]");
+  if (!modal) return;
   const dentro = modal.contains(e.target) && modal.scrollHeight > modal.clientHeight;
   if (!dentro) e.preventDefault();
 }
 
 function impedirTeclasScrollFondo(e) {
-  const modal = $("modal-cerrar-sesion");
-  if (!modal || !modal.open) return;
+  const modal = document.querySelector("dialog.modal-dialog[open]");
+  if (!modal) return;
   if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.key) && !modal.contains(e.target)) {
     e.preventDefault();
   }
@@ -2226,6 +2237,43 @@ function hayProgresoSinEnviar() {
   }
   return false;
 }
+
+function abrirModalNuevoReporte() {
+  const modal = $("modal-nuevo-reporte");
+  if (modal.open) return;
+  ultimoFocoModal = $("i-registrar");
+  bloquearFondoModal();
+  modal.showModal();
+  $("mnr-cancelar").focus({ preventScroll: true });
+}
+function cerrarModalNuevoReporte(restaurarFoco = true) {
+  const modal = $("modal-nuevo-reporte");
+  if (!modal.open) return;
+  modal.close();
+  desbloquearFondoModal(true);
+  if (restaurarFoco && ultimoFocoModal) ultimoFocoModal.focus({ preventScroll: true });
+  ultimoFocoModal = null;
+}
+$("mnr-cancelar").addEventListener("click", () => cerrarModalNuevoReporte());
+$("modal-nuevo-reporte").addEventListener("cancel", (e) => { e.preventDefault(); cerrarModalNuevoReporte(); });
+$("modal-nuevo-reporte").addEventListener("click", (e) => {
+  if (e.target !== e.currentTarget) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) cerrarModalNuevoReporte();
+});
+$("modal-nuevo-reporte").addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const primero = $("mnr-cancelar"), ultimo = $("mnr-confirmar");
+  if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+});
+$("mnr-confirmar").addEventListener("click", () => {
+  if (!$("modal-nuevo-reporte").open) return;
+  const id = leerIdentidad();
+  cerrarModalNuevoReporte(false);
+  if (id) limpiarBorrador(id.correo);
+  irAlFormulario(false);
+});
 
 function abrirModalCerrarSesion(origen) {
   const modal = $("modal-cerrar-sesion");
