@@ -512,7 +512,9 @@ body:has(#inicio:not(.oculto) #inicio-sesion:not(.oculto)) .ayuda-pie { display:
 .panel-tarjeta { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:24px; }
 .panel-tarjeta h2 { font-size:1.15rem; margin:0 0 6px; }
 .panel-tarjeta p { color:var(--muted); margin:0 0 20px; }
-.panel-icono { display:grid; place-items:center; width:46px; height:46px; border-radius:8px; background:var(--brand-soft); color:var(--brand-dark); margin-bottom:18px; }
+.panel-registrar-cab { display:flex; align-items:flex-start; gap:12px; }
+.panel-registrar-texto { min-width:0; }
+.panel-icono { flex:none; display:grid; place-items:center; width:46px; height:46px; border-radius:8px; background:var(--brand-soft); color:var(--brand-dark); }
 .panel-icono svg { width:24px; height:24px; }
 .panel-ayuda { display:flex; gap:12px; align-items:flex-start; padding:18px 20px; margin-top:16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
 .panel-ayuda svg { width:20px; height:20px; color:var(--brand-dark); flex:none; }
@@ -688,9 +690,13 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
       <div class="panel-columnas">
         <div>
           <section class="panel-tarjeta" aria-labelledby="panel-registrar-titulo">
-            <div class="panel-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
-            <h2 id="panel-registrar-titulo">Registrar un problema</h2>
-            <p>Reporta una falla de equipos o conectividad y sigue su atención.</p>
+            <div class="panel-registrar-cab">
+              <div class="panel-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
+              <div class="panel-registrar-texto">
+              <h2 id="panel-registrar-titulo">Registrar un problema</h2>
+              <p>Reporta una falla de equipos o conectividad y sigue su atención.</p>
+              </div>
+            </div>
             <p id="i-borrador-aviso" class="aviso oculto">Tienes un reporte sin enviar guardado en este navegador.</p>
             <button id="i-continuar-borrador" class="principal oculto" type="button">Continuar borrador</button>
             <button id="i-registrar" class="principal" type="button">Registrar incidencia</button>
