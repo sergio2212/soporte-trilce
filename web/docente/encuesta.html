@@ -64,16 +64,11 @@
   .cara:hover { transform:none; }
   button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
 </style>
+<link rel="stylesheet" href="encabezado.css">
 </head>
 <body>
-<header class="banda">
-  <div class="marca">
-    <div class="marca-icono" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
-    </div>
-    <div><b>Soporte técnico</b><span>Trilce · Encuesta de satisfacción</span></div>
-  </div>
-</header>
+<header class="banda" id="encabezado-docente"></header>
+<script src="encabezado.js"></script>
 <main>
   <div id="cargando" class="gira" role="status" aria-label="Cargando"></div>
 
@@ -119,6 +114,34 @@ const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.search).get("t") || "";
 const CARAS = [["😡", "Muy insatisfecho"], ["🙁", "Insatisfecho"], ["😐", "Regular"], ["🙂", "Satisfecho"], ["🤩", "Muy satisfecho"]];
 let nota = 0;
+function sesionEncuesta() {
+  try {
+    for (const almacen of [sessionStorage, localStorage]) {
+      const tokenSesion = almacen.getItem("docente_token"), correo = almacen.getItem("docente_correo");
+      if (tokenSesion && correo) return { token: tokenSesion, correo };
+    }
+  } catch (_) {}
+  return null;
+}
+(async () => {
+  const sesion = sesionEncuesta();
+  if (!sesion) return;
+  try {
+    const respuesta = await fetch(API + "/docentes/mis-reportes", { headers: { Authorization: "Bearer " + sesion.token }, cache: "no-store" });
+    if (!respuesta.ok) return;
+    const datos = await respuesta.json(), actual = sesionEncuesta();
+    if (actual && actual.token === sesion.token) TrilceEncabezado.setCuenta(datos.docente, actual.correo);
+  } catch (_) {}
+})();
+document.addEventListener("trilce:solicitar-cierre", () => {
+  let borrador = false;
+  try { borrador = Object.keys(sessionStorage).some(k => k.startsWith("docente_borrador_")); } catch (_) {}
+  const encuestaEditada = nota > 0 || !!document.querySelector('input[name="resolucion"]:checked') || !!$("comentario").value.trim();
+  TrilceEncabezado.confirmarCierre(borrador || encuestaEditada, () => {
+    try { for (const almacen of [sessionStorage, localStorage]) Object.keys(almacen).forEach(k => { if (k.startsWith("docente_")) almacen.removeItem(k); }); } catch (_) {}
+    location.href = "index.html";
+  });
+});
 
 function aviso(icono, titulo, texto) {
   $("cargando").classList.add("oculto"); $("encuesta").classList.add("oculto");

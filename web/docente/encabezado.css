@@ -1,0 +1,29 @@
+#encabezado-docente { position:relative; z-index:20; overflow:visible; background:var(--surface); color:var(--ink); border-bottom:1px solid var(--line); }
+#encabezado-docente .marca { display:flex; align-items:center; gap:10px; max-width:1120px; margin:auto; padding:10px 20px; }
+#encabezado-docente .marca-icono { flex:none; width:40px; height:40px; display:grid; place-items:center; background:transparent; }
+#encabezado-docente .marca-icono img { width:38px; height:38px; object-fit:contain; }
+#encabezado-docente .marca-texto { min-width:0; line-height:1.2; }
+#encabezado-docente .marca-titulo { display:block; font-size:1rem; font-weight:800; margin:0; }
+#encabezado-docente #sub-marca { display:block; color:var(--muted); font-size:.78rem; }
+#encabezado-docente .tema-toggle { margin-left:auto; width:44px; height:44px; flex:none; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer; }
+#encabezado-docente .tema-toggle svg { width:20px; height:20px; }
+#encabezado-docente .cuenta-menu { position:relative; flex:none; }
+#encabezado-docente .cuenta-menu.oculto { display:none !important; }
+#encabezado-docente summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:4px; width:auto; height:44px; padding:0; border:0; background:transparent; color:var(--ink); }
+#encabezado-docente summary::-webkit-details-marker { display:none; }
+#encabezado-docente summary:focus-visible, #encabezado-docente button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+#encabezado-docente #cuenta-iniciales { display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:var(--surface); font-size:.85rem; font-weight:700; }
+#encabezado-docente #cuenta-flecha { width:16px; height:16px; }
+#encabezado-docente .cuenta-panel { position:absolute; top:calc(100% + 8px); right:0; width:260px; max-width:calc(100vw - 32px); padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); box-shadow:0 4px 12px #0002; }
+#encabezado-docente .cuenta-panel strong, #encabezado-docente .cuenta-panel small { display:block; overflow-wrap:anywhere; }
+#encabezado-docente .cuenta-panel small { margin:4px 0 12px; color:var(--muted); }
+#encabezado-docente .cuenta-panel button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:8px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; cursor:pointer; text-align:left; }
+#encabezado-docente .cuenta-panel button:hover { background:var(--brand-soft); }
+#encabezado-docente .cuenta-panel button svg { width:18px; height:18px; flex:none; }
+.encabezado-confirmacion { max-width:min(440px,calc(100vw - 32px)); border:1px solid var(--line); border-radius:8px; padding:24px; background:var(--surface); color:var(--ink); }
+.encabezado-confirmacion::backdrop { background:#0009; }
+.encabezado-confirmacion h2 { margin:0 0 12px; }
+.encabezado-confirmacion .acciones { display:flex; justify-content:flex-end; gap:8px; }
+.encabezado-confirmacion button { min-height:44px; padding:8px 14px; font:inherit; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+.encabezado-confirmacion .confirmar { background:var(--brand); color:var(--surface); }
+@media(max-width:480px) { #encabezado-docente .marca { padding:8px 12px; gap:6px; } #encabezado-docente #sub-marca { font-size:.7rem; } }
