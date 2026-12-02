@@ -39,3 +39,12 @@ Playwright con Brave permitió verificar los seis tamaños solicitados con dimen
 ## Inicio y conteos
 
 El endpoint autenticado `/docentes/mis-reportes` conserva sus primeros 50 resultados por defecto y añade el nombre del docente y conteos agregados de todos sus tickets. «Pendientes de atención» cuenta exclusivamente el estado `nuevo`; los estados en proceso siguen incluidos en el total. El historial solicita `?todos=true` para ofrecer todos los reportes propios. Esa consulta completa puede requerir paginación si el volumen crece. No se cambió el esquema ni se exponen prioridades al docente.
+
+
+## Auditoría local de navegación y visualización (2 de diciembre de 2026)
+
+El historial interno conserva el origen real de la vista individual y el identificador del reporte en cada entrada. Volver desde el historial abierto en Inicio utiliza la entrada anterior. El formulario conserva su identificador durante visitas al historial y puede restaurarse tras recargar; al enviar o cerrar sesión se invalida. Se corrigió también el ajuste de textos largos en el resumen del seguimiento.
+
+Se probaron 0, 1, 2, 3, 10, 50 y 100 reportes sintéticos: el inicio muestra hasta tres, los contadores usan el total y el historial ofrece todos. La carga de 100 en esta base local tardó aproximadamente 0,38 s; no se infiere rendimiento con volúmenes mayores y el endpoint completo aún no pagina. Los datos sintéticos se limpiaron al terminar.
+
+Se verificaron los once tamaños solicitados y sus orientaciones inversas en Brave; Firefox, WebKit, Chrome y Edge se probaron en cuatro tamaños representativos y ambos temas. Los perfiles de iPhone, iPad, Pixel y Galaxy fueron emulados; no sustituyen dispositivos físicos. No se verificaron Samsung Internet, Safari/iOS reales, teclado virtual ni gestos o botón físico de retroceso. Axe se ejecutó en inicio, historial, detalle, formulario y confirmación tras las transiciones sin infracciones automáticas; no sustituye lector de pantalla ni auditoría completa con usuarios.

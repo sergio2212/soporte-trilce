@@ -167,9 +167,9 @@
   .linea li.actual::before { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 22%, transparent); }
   .linea b { display: block; font-weight: 700; }
   .linea small { color: var(--muted); font-size: .86rem; }
-  dl.ficha { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: .94rem; }
+  dl.ficha { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: .94rem; }
   dl.ficha dt { color: var(--muted); }
-  dl.ficha dd { margin: 0; font-weight: 700; }
+  dl.ficha dd { min-width: 0; margin: 0; font-weight: 700; overflow-wrap: anywhere; }
   .separador { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -955,7 +955,7 @@ try {
 
 const PANTALLAS = ["cargando", "error", "inicio", "registro-paso", "correo-paso", "codigo-paso", "formulario", "enviado", "mis-reportes", "detalle-reporte"];
 function mostrar(id) {
-  if (id !== "formulario" && id !== "cargando" && !navegandoHistorial) {
+  if (!["formulario", "cargando", "mis-reportes", "detalle-reporte"].includes(id) && !navegandoHistorial) {
     navegacionFormulario = null;
     try { sessionStorage.removeItem("docente_nav_id"); } catch (_) {}
   }
@@ -1351,24 +1351,28 @@ function navegarEtapa(id, registrar = false) {
 }
 window.addEventListener("popstate", (event) => {
   const state = event.state;
-  if (state && state.trilceVista === "reportes" && haySesion()) { mostrarMisReportes(false); return; }
-  if (state && state.trilceVista === "detalle" && haySesion()) {
-    let id = null; try { id = sessionStorage.getItem("docente_reporte_actual"); } catch (_) {}
+  if (!haySesion()) { mostrarInicio(); return; }
+  if (state && state.trilceVista === "reportes") { mostrarMisReportes(false); return; }
+  if (state && state.trilceVista === "detalle") {
+    let id = state.reporteId;
+    if (!id) try { id = sessionStorage.getItem("docente_reporte_actual"); } catch (_) {}
     if (id) { abrirDetalleReporte(id, false); return; }
   }
-  if (!$('detalle-reporte').classList.contains('oculto') || !$('mis-reportes').classList.contains('oculto')) {
-    mostrarInicio(); return;
+  if (state && state.trilceFormulario && ORDEN.includes(state.etapa)) {
+    let guardada = null;
+    try { guardada = sessionStorage.getItem("docente_nav_id"); } catch (_) {}
+    if (state.trilceFormulario === navegacionFormulario && navegacionFormulario) {
+      navegandoHistorial = true;
+      mostrar("formulario");
+      navegarEtapa(state.etapa);
+      navegandoHistorial = false;
+      return;
+    }
+    if (state.trilceFormulario === guardada) { irAlFormulario(true, true); return; }
   }
-  if (state && state.trilceFormulario === navegacionFormulario && navegacionFormulario && haySesion()) {
-    navegandoHistorial = true;
-    mostrar("formulario");
-    navegarEtapa(state.etapa);
-    navegandoHistorial = false;
-  } else if (!$('formulario').classList.contains('oculto')) {
-    navegandoHistorial = true;
-    mostrarInicio();
-    navegandoHistorial = false;
-  }
+  navegandoHistorial = true;
+  mostrarInicio();
+  navegandoHistorial = false;
 });
 function saltado(id) { return (id === "paso-sede" && qrValido) || (id === "paso-lugar" && aulaQR); }
 function limpiarPaso(id) {
@@ -2346,7 +2350,10 @@ $("mr-registrar").addEventListener("click", () => {
 async function mostrarMisReportes(registrar = true) {
   const id = leerIdentidad();
   if (!id || !id.token) return mostrarCorreo(false);
-  if (registrar !== false && (!history.state || history.state.trilceVista !== "reportes")) history.pushState({ trilceVista: "reportes" }, "");
+  if (registrar !== false && (!history.state || history.state.trilceVista !== "reportes")) {
+    const origen = $("inicio").classList.contains("oculto") ? "otra" : "inicio";
+    history.pushState({ trilceVista: "reportes", trilceOrigen: origen }, "");
+  }
   mostrar("mis-reportes");
   window.scrollTo({ top: 0 });
   $("mr-error").classList.add("oculto");
@@ -2381,11 +2388,12 @@ async function abrirDetalleReporte(reporteId, registrar = true) {
   const ident = leerIdentidad();
   if (!ident || !ident.token || !/^\d+$/.test(String(reporteId))) return mostrarCorreo(true);
   if (registrar) {
-    if ($("mis-reportes").classList.contains("oculto")) history.pushState({ trilceVista: "reportes" }, "");
-    history.pushState({ trilceVista: "detalle" }, "");
+    const origen = $("mis-reportes").classList.contains("oculto") ? "inicio" : "reportes";
+    history.pushState({ trilceVista: "detalle", trilceOrigen: origen, reporteId: String(reporteId) }, "");
     try { sessionStorage.setItem("docente_reporte_actual", String(reporteId)); } catch (_) {}
   }
   const consulta = ++consultaDetalle;
+  $("detalle-volver").textContent = history.state && history.state.trilceOrigen === "inicio" ? "← Inicio" : "← Mis reportes";
   mostrar("detalle-reporte");
   $("detalle-contenido").classList.add("oculto"); $("detalle-error").classList.add("oculto");
   $("detalle-carga").classList.remove("oculto"); $("detalle-titulo").textContent = "Seguimiento del reporte";
@@ -2436,7 +2444,10 @@ $("detalle-volver").addEventListener("click", () => {
   if (history.state && history.state.trilceVista === "detalle") history.back();
   else mostrarMisReportes();
 });
-$("mr-volver").addEventListener("click", () => mostrarInicio());
+$("mr-volver").addEventListener("click", () => {
+  if (history.state && history.state.trilceVista === "reportes" && history.state.trilceOrigen === "inicio") history.back();
+  else { history.pushState({ trilceVista: "inicio" }, ""); mostrarInicio(); }
+});
 $("enviado-mis").addEventListener("click", mostrarMisReportes);
 if ($("bd-reportes")) $("bd-reportes").addEventListener("click", mostrarMisReportes);
 if ($("i-reportes")) $("i-reportes").addEventListener("click", mostrarMisReportes);
@@ -2479,8 +2490,8 @@ sincronizarEncabezado();
   try { reporteGuardado = sessionStorage.getItem("docente_reporte_actual"); } catch (_) {}
   if (haySesion() && navGuardada && history.state && history.state.trilceFormulario === navGuardada && ORDEN.includes(history.state.etapa)) {
     irAlFormulario(true, true);
-  } else if (haySesion() && history.state && history.state.trilceVista === "detalle" && reporteGuardado) {
-    abrirDetalleReporte(reporteGuardado, false);
+  } else if (haySesion() && history.state && history.state.trilceVista === "detalle" && (history.state.reporteId || reporteGuardado)) {
+    abrirDetalleReporte(history.state.reporteId || reporteGuardado, false);
   } else if (haySesion() && history.state && history.state.trilceVista === "reportes") {
     mostrarMisReportes(false);
   } else {
