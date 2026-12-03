@@ -638,3 +638,5 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - Tipos nuevos desactivados por defecto y no activables si carecen de regla de prioridad aprobada. Reutilizadas tablas existentes. Sin migración necesaria; local_schema actual se mantiene.
 - Verificación: py_compile Python PASS; import FastAPI y 7 rutas catálogo PASS; parse JS docente/admin PASS; git diff --check PASS; PostgreSQL aislado accesible y cinco categorías vigentes más PC histórico confirmados.
 - Flujos CRUD sintéticos, creación integral de ticket/autorización admin vs no admin y revisión visual responsive/temas pendientes de ejercicio UI; no se alteró dataset local. Producción, Neon, push y Render fuera de alcance.
+
+[VALIDACIÓN F7.2 PARCIAL] Base independiente trilce_f72_validacion: corregidos duplicados con respuesta 409, activación de falla sin SLA y creación de falla desde interfaz; validados permisos, creación/activación/desactivación de falla y catálogo dinámico. Pendientes QR, inventario, tickets históricos, CRUD completo y revisión visual.

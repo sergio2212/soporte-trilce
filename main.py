@@ -282,6 +282,8 @@ def admin_catalogo(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer
 def crear_tipo_catalogo(datos: TipoCatalogo, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
     with conexion() as conn, conn.cursor() as cur:
         exigir_admin(autenticar(cur, cred)); nombre=_nombre_catalogo(datos.nombre)
+        cur.execute("SELECT 1 FROM tipos_equipo WHERE lower(trim(nombre))=lower(%s)",(nombre,))
+        if cur.fetchone(): raise HTTPException(409,"Ya existe un tipo con ese nombre")
         cur.execute("INSERT INTO tipos_equipo(nombre) VALUES(%s) RETURNING id",(nombre,))
         return {"id":cur.fetchone()["id"]}
 
@@ -289,6 +291,12 @@ def crear_tipo_catalogo(datos: TipoCatalogo, cred: Optional[HTTPAuthorizationCre
 def editar_tipo_catalogo(tipo_id:int, datos:TipoCatalogo, cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
     with conexion() as conn, conn.cursor() as cur:
         exigir_admin(autenticar(cur,cred)); nombre=_nombre_catalogo(datos.nombre)
+        cur.execute("SELECT nombre FROM tipos_equipo WHERE id=%s",(tipo_id,)); previo=cur.fetchone()
+        if not previo: raise HTTPException(404,"Tipo no encontrado")
+        if nombre.strip().lower() != previo["nombre"].strip().lower() and previo["nombre"].strip().lower() in {"pc","monitor","cpu","internet","proyector","impresora"}:
+            raise HTTPException(409,"El nombre de este tipo determina su regla de prioridad y no puede modificarse")
+        cur.execute("SELECT 1 FROM tipos_equipo WHERE lower(trim(nombre))=lower(%s) AND id<>%s",(nombre,tipo_id))
+        if cur.fetchone(): raise HTTPException(409,"Ya existe un tipo con ese nombre")
         if datos.activo:
             cur.execute("SELECT lower(nombre) n FROM tipos_equipo WHERE id=%s",(tipo_id,)); row=cur.fetchone()
             if not row: raise HTTPException(404,"Tipo no encontrado")
@@ -321,11 +329,15 @@ def editar_falla_catalogo(falla_id:int,datos:FallaCatalogo,cred:Optional[HTTPAut
         cur.execute("SELECT tipo_equipo_id FROM tipos_falla WHERE id=%s",(falla_id,)); old=cur.fetchone()
         if not old: raise HTTPException(404,"Falla no encontrada")
         if old["tipo_equipo_id"] != datos.tipo_equipo_id: raise HTTPException(400,"No se puede cambiar la relación; crea la falla bajo el tipo correcto")
+        if datos.activo:
+            cur.execute("SELECT lower(trim(nombre)) nombre FROM tipos_equipo WHERE id=%s",(datos.tipo_equipo_id,))
+            nombre_tipo=cur.fetchone()["nombre"]
+            if nombre_tipo not in {"monitor","cpu","internet","proyector","impresora"}:
+                raise HTTPException(409,"Este tipo no tiene una regla de prioridad aprobada y no puede habilitarse")
         cur.execute("SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND lower(descripcion)=lower(%s) AND id<>%s",(datos.tipo_equipo_id,desc,falla_id))
         if cur.fetchone(): raise HTTPException(409,"Ya existe esa falla en el tipo")
         _validar_orden_falla(cur,datos.tipo_equipo_id,datos.orden,falla_id)
         cur.execute("SELECT EXISTS(SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo) activo",(datos.tipo_equipo_id,)); tipo=cur.fetchone()
-        if datos.activo and tipo["activo"]: raise HTTPException(409,"Desactiva el tipo antes de activar o editar fallas")
         cur.execute("UPDATE tipos_falla SET descripcion=%s,es_otro=%s,orden=%s,activo=%s WHERE id=%s",(desc,datos.es_otro,datos.orden,datos.activo,falla_id))
         return {"id":falla_id}
 

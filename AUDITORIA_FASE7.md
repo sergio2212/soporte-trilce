@@ -35,3 +35,8 @@ Base: código del workspace y registro `PROGRESO_TRILCE.txt` (publicación Fase 
 ## Resumen
 
 Estados iniciales de Fase 7.1: **IMPLEMENTADO 5**, **PARCIAL 8**, **PENDIENTE 5**, **NO VERIFICADO 2** (20 filas). Fase 7.2 implementa localmente A01/A03 en `/admin/catalogo/*`, reutiliza `tipos_equipo`/`tipos_falla`, conserva datos históricos y publica dinámicamente tipos con fallas activas. No hay migración requerida en el esquema disponible. Tipos sin regla de prioridad vigente permanecen desactivados; el control dinámico de reglas queda para F7.3. Ver `PROGRESO_TRILCE.txt` para pruebas y límites. Producción no fue modificada.
+
+
+## Validación local posterior
+
+En `trilce_f72_validacion`: permisos 401/403, tipo duplicado 409, bloqueo de falla sin SLA 409, creación/activación/desactivación de falla Monitor y aparición dinámica docente verificados. Siguen pendientes revisión visual completa y flujos QR, inventario, tickets históricos y CRUD integral.
