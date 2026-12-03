@@ -1,0 +1,640 @@
+================================================================================
+PROGRESO_TRILCE - Registro de Avances (Archivo local excluido de Git)
+================================================================================
+Fecha de inicio: 2026-11-30
+Rama de trabajo: mejoras/fase-1-entorno (creada desde main, commit c2284fb)
+Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
+
+[FASE 1 - ANÁLISIS Y PREPARACIÓN DEL ENTORNO] - COMPLETADA
+--------------------------------------------------------------------------------
+1. Estructura inspeccionada:
+   - Backend: main.py (1382 líneas), seguridad.py (67 líneas), correos.py (175 líneas)
+   - Dependencias: requirements.txt (fastapi, uvicorn[standard], psycopg2-binary)
+   - BD: schema.sql (140 líneas, esquema inicial v1)
+   - Frontend: web/docente/index.html, web/docente/encuesta.html,
+               web/soporte/index.html, web/admin/index.html
+
+2. Estado de Git:
+   - Rama principal: main (sincronizada con origin/main en c2284fb, 0 adelante / 0 atrás).
+   - Rama de trabajo actual: mejoras/fase-1-entorno.
+   - Archivos locales excluidos mediante .git/info/exclude:
+     PROGRESO_TRILCE.txt, .venv/, .env.local, local_dev.py, local_schema.sql.
+
+3. Entorno local aislado configurado:
+   - Python 3.12.10 instalado + entorno virtual .venv con dependencias instaladas.
+   - Base de datos PostgreSQL 16 aislada en contenedor Docker (trilce-postgres-local,
+     puerto 5433, BD trilce_local) usando local_schema.sql alineado con main.py v2.
+   - Servidor local: local_dev.py en http://127.0.0.1:8000 (reescribe en memoria la URL
+     de producción de Render hacia 127.0.0.1:8000 para no tocar producción).
+
+4. Hallazgos / Errores / Limitaciones detectadas:
+   - Desfase entre schema.sql (v1) y main.py (v2): faltan tablas docentes, encuestas,
+     mensajes y columnas nuevas en tickets/equipos.
+   - URL de API hardcodeada a producción (https://soporte-trilce.onrender.com) en los
+     4 archivos HTML de web/.
+   - Variable DOMINIOS_DOCENTES en main.py: comentario dice que si está vacía acepta
+     cualquier correo, pero además fuerza ucss.pe si DOMINIOS_DOCENTES no está vacía
+     y en normalizar_correo() restringe estrictamente a .com o .pe.
+   - En main.py: ROLES_GESTION solo permite 'tecnico', mientras que crear_usuario()
+     menciona 'tecnico_campo' en un if que nunca se alcanza por el Literal['tecnico','admin'].
+   - Sin .gitignore ni carpeta .github/workflows (sin CI/CD en el repo; despliegue
+     presumiblemente vinculado a Render desde GitHub).
+   - Sin suite de pruebas automatizadas ni migraciones versionadas (ej. Alembic).
+
+5. Próximos pasos (Fase 2 - Pendiente de aprobación del usuario):
+   - Definir y priorizar mejoras funcionales, de arquitectura, seguridad y despliegue.
+   - Actualizar schema.sql / migraciones para reflejar la v2 real.
+   - Parametrizar la URL de la API en el frontend (detección automática / config).
+   - Añadir .gitignore al repositorio.
+================================================================================
+
+
+[FASE 2A - CORRECCIONES PRIORITARIAS] - COMPLETADA (Commit 645b6f6)
+--------------------------------------------------------------------------------
+- H-01, H-02, H-03, H-04, H-06, H-11, H-12 implementados en main.py y web/docente/index.html.
+- Verificado en navegador (subagente 7a92a5c6) en 6 resoluciones (360x740 a 1920x1080).
+
+[FASE 2B - IDENTIDAD, SESIÓN Y NAVEGACIÓN] - COMPLETADA (Commit c8b2064)
+--------------------------------------------------------------------------------
+- H-05, H-07, H-13, O-05, O-06 implementados: OTP 6 dígitos (local_correos.log + /dev/ultimo-codigo),
+  JWT docente, Cerrar sesión, Recordarme desmarcado por defecto, respuestas neutras.
+- Verificado en navegador (subagente 64f99fd8).
+
+[FASE 2C y 2D - REGISTRO, SEGUIMIENTO Y UI/UX] - COMPLETADAS (Commits e5b91d4, 6ab1a33)
+--------------------------------------------------------------------------------
+- H-08, H-09, H-10, H-14, H-15, H-16, H-17, H-18, H-19, O-01, O-02, O-03, O-04, O-07 implementados.
+- Corrección adicional tras regresión: restablecimiento del botón #enviar y ocultamiento de
+  #barra-envio tras enviar reporte exitosamente (commit 6ab1a33).
+
+[FASE 3 - REGRESIÓN QA INTEGRAL] - COMPLETADA
+--------------------------------------------------------------------------------
+- Smoke API automatizado: ALL_BACKEND_SMOKE_OK (salud, portales docente/soporte/admin, QR 404,
+  catálogo O-03, OTP, 401 sin token, 400 Otro corto, creación ticket, aislamiento Mis reportes).
+- Subagente navegador (00f5e79-1ade-4cf8-a5b6-aafc3c60acdb): verificados los 26 hallazgos,
+  6 resoluciones, modo claro/oscuro, navegación por teclado y portales soporte/admin.
+- Matriz completa registrada en RESULTADOS_QA_TRILCE.csv.
+- Rama mejoras/fase-1-entorno lista para revisión visual del usuario antes de push a origin.
+================================================================================
+
+
+[FASE 4 - CUENTAS DE PRUEBA, NOTIFICACIONES Y PREPARACIÓN BREVO] - COMPLETADA
+--------------------------------------------------------------------------------
+1. Cuentas locales de prueba creadas en PostgreSQL local (trilce_local) vía API legítima:
+   - Admin (POST /setup/primer-admin): admin.local@trilce.local (rol: admin)
+   - Técnico (POST /admin/usuarios): tecnico.local@trilce.local (rol: tecnico, Sede Norte Local)
+   - Verificado inicio de sesión en /web/soporte/index.html y /web/admin/index.html sin errores.
+   - Nota: las cuentas de producción no existen en trilce_local porque es una BD aislada.
+
+2. Notificaciones y seguimiento:
+   - Reporte manual #4 (alyethxca@gmail.com) sí generó notificación en local_correos.log;
+     no llegó a Gmail porque CORREO_SIMULADO=1 desvía envíos a local_correos.log.
+   - Flujo completo verificado (Ticket #5): creación (nuevo/Pendiente) -> atender (en_atencion/En proceso)
+     -> en-camino (en_camino/En proceso) -> resolver (resuelto/Cerrado + enlace encuesta.html).
+   - Cada transición generó su correo en local_correos.log con datos reales del reporte y se
+     reflejó en GET /docentes/mis-reportes. No se detectaron defectos en notificaciones.
+
+3. Preparación para correos reales (Brevo) y seguridad OTP:
+   - /dev/ultimo-codigo existe únicamente en local_dev.py (excluido de Git), nunca en main.py.
+   - En producción (Render), al omitir CORREO_SIMULADO y configurar BREVO_API_KEY,
+     CORREO_REMITENTE, CORREO_NOMBRE y URL_DOCENTE, correos.enviar() enviará OTP y
+     notificaciones reales vía https://api.brevo.com/v3/smtp/email.
+================================================================================
+
+
+[FASE 4.1 - CORRECCIÓN FINAL DE NAVEGACIÓN Y USABILIDAD] - COMPLETADA
+--------------------------------------------------------------------------------
+1. Pantalla principal del docente autenticado (#inicio-sesion):
+   - Muestra cuenta activa, Registrar un problema (o Continuar borrador / Iniciar reporte
+     nuevo si hay borrador pendiente), Mis reportes, Cambiar correo y Cerrar sesión.
+   - Inicio de sesión OTP, recarga con sesión activa, Volver desde Mis reportes y Volver al
+     inicio desde confirmación regresan a la pantalla principal (#inicio-sesion).
+
+2. Gestión limpia de formulario, borradores y prevención de duplicados:
+   - resetearFormulario() limpia selecciones, barra de progreso y oculta #barra-envio al
+     enviar un reporte o iniciar uno nuevo.
+   - Idempotencia en frontend (enviandoTicket + claveEnvioActual) y backend (columna
+     clave_idempotencia + índice único parcial en tickets).
+   - cerrarSesion() limpia todas las claves docente_borrador* en sessionStorage para evitar
+     transferencia de borradores al cerrar sesión o cambiar de correo.
+   - Corregida codificación UTF-8 en tipos_falla id=2 ('Se apagó sola') en BD local.
+
+3. Pruebas obligatorias (8/8 PASS):
+   - Backend idempotencia: IDEMPOTENCY_OK: 6.
+   - Subagente 0d7eafef-9911-4545-b02a-4d87d2592e5b: 8/8 flujos PASS en las 6 resoluciones
+     y modo claro/oscuro, incluyendo re-verificación de Cambiar correo sin transferir borradores.
+================================================================================
+
+
+[FASE 4.2 - RETROALIMENTACIÓN Y PREVENCIÓN DE ERRORES (H-20, H-21)] - COMPLETADA
+--------------------------------------------------------------------------------
+- H-20 (Ausencia de retroalimentación al reenviar OTP):
+  * Principios: ISO 9241-110 (capacidad de retroalimentación), Nielsen #1 (visibilidad
+    del estado del sistema), WCAG 2.2 (role="status", aria-live="polite", icono+texto).
+  * Corrección: #k-reenvio-feedback con indicador de procesamiento, confirmación "Solicitud
+    de reenvío procesada" + mensaje neutro, icono SVG, contador regresivo de 30s (60s en
+    429), preservación de #k-codigo ante fallos y límite backend de 5 solicitudes / 15 min
+    en main.py (HTTP 429 neutro).
+  * Pruebas: H20_API_OK (neutralidad y 429) + Subagente c938ed02 (puntos 1-4 y 9 PASS).
+
+- H-21 (Ausencia de confirmación al cerrar sesión):
+  * Principios: ISO/IEC 25010 (protección contra errores de usuario), Nielsen #5 (prevención
+    de errores), WCAG 2.2 (dialog modal, aria-modal, foco inicial en Cancelar, trampa de
+    foco Tab/Shift+Tab, Escape y retorno de foco al disparador).
+  * Corrección: <dialog id="modal-cerrar-sesion"> con título "¿Estás seguro de que quieres
+    cerrar sesión?", botones Cancelar / Cerrar sesión (>=44px), advertencia explícita cuando
+    hay borrador/progreso sin enviar y prevención de doble ejecución.
+  * Pruebas: Subagente c938ed02 (puntos 5-9 PASS en modo claro/oscuro y 6 resoluciones).
+================================================================================
+
+
+[FASE 4.3 - PRIVACIDAD Y LIMPIEZA DE DATOS RESIDUALES (H-22)] - COMPLETADA
+--------------------------------------------------------------------------------
+- H-22 (Correo precompletado en el formulario de registro):
+  * Causa raíz identificada en web/docente/index.html:
+    1. #c-ir-registro transfería el correo de #c-usuario hacia mostrarRegistro(c).
+    2. mostrarRegistro() no limpiaba #g-nombre, #g-apellido ni #g-usuario al abrir Registrarme.
+    3. cerrarSesion() y #k-cambiar dejaban datos residuales en DOM/estado (g-nombre, g-apellido,
+       r-nombre, r-apellido, correoPendienteOTP, mr-lista, claves docente_*).
+    4. #form-registro y #form-correo tenían autocomplete="on" y faltaba limpieza en pageshow (bfcache).
+  * Corrección implementada:
+    - mostrarRegistro() limpia #g-nombre, #g-apellido, #g-usuario y errores; conservando los
+      valores voluntarios si falla una validación dentro del mismo formulario.
+    - Eliminada la transferencia automática de correo en #c-ir-registro y #g-ir-login.
+    - cerrarSesion() y #k-cambiar limpian todas las claves docente_* en storage (sin borrar
+      tema_visual ni splash_visto) y los campos/listas residuales en el DOM.
+    - autocomplete="off" en #form-registro/#form-correo (manteniendo atributos semánticos en
+      inputs) y listener pageshow para bfcache. (Nota: el autocompletado nativo del navegador
+      depende del propio navegador).
+  * Pruebas: Subagente eea9512e (6/6 escenarios PASS, incluyendo regresión H-20 y H-21).
+================================================================================
+
+
+[FASE 4.4 - CONTADOR DE INTENTOS OTP Y BLOQUEO TEMPORAL (H-23)] - COMPLETADA
+--------------------------------------------------------------------------------
+- H-23 (Contador de intentos OTP siempre en 4 intentos):
+  * Causa raíz: En main.py, conexion() ejecuta conn.rollback() ante cualquier excepción.
+    docente_verificar_codigo() hacía raise HTTPException(401) dentro del bloque with
+    conexion(), revirtiendo el UPDATE de intentos en docente_codigos en PostgreSQL.
+  * Corrección implementada:
+    - main.py: docente_verificar_codigo() construye JSONResponse fuera del bloque
+      with conexion() para confirmar atómicamente intentos/usado antes de responder,
+      mantiene row-lock FOR UPDATE ante concurrencia, usa singular/plural exacto
+      ("Te queda 1 intento." / "Te quedan N intentos.") y persiste bloqueo temporal de
+      5 min (OTP_BLOQUEO_MIN=5) en tabla docente_bloqueos_otp al agotar 5 intentos.
+    - docente_solicitar_codigo() respeta docente_bloqueos_otp y devuelve HTTP 429 con
+      bloqueado_segundos reales.
+    - web/docente/index.html: muestra aviso #k-bloqueo ("Límite de intentos alcanzado" +
+      cuenta regresiva MM:SS con aria-live="off" y anuncio accesible inicio/fin en
+      #k-bloqueo-anuncio), deshabilita #k-boton y #k-reenviar, y restaura el bloqueo
+      desde el servidor tras recargar o reenviar.
+  * Migración SQL adicional para producción (auto-creada si falta, pero recomendable):
+    CREATE TABLE IF NOT EXISTS docente_bloqueos_otp (
+      correo TEXT PRIMARY KEY,
+      bloqueado_hasta TIMESTAMPTZ NOT NULL
+    );
+  * Pruebas: H23_BACKEND_ALL_OK (secuencial 4->3->2->1->0, BD, bloqueo reenvío,
+    concurrencia 5 hilos, auth válida, uso único, expiración) + Subagente eadc4a9e
+    (5/5 escenarios UI, recarga, modo claro/oscuro, 360x740 y 1366x768, regresión H-20/21/22).
+================================================================================
+
+
+[FASE 4.5 - BLOQUEO DE DESPLAZAMIENTO E INTERACCIÓN EN MODALES (H-25)] - COMPLETADA
+--------------------------------------------------------------------------------
+- H-25 (Desplazamiento del fondo con rueda del mouse mientras el modal está abierto):
+  * Revisión de modales: <dialog id="modal-cerrar-sesion"> es el único diálogo modal
+    en web/docente/index.html.
+  * Corrección implementada en web/docente/index.html:
+    - CSS: clases .modal-abierto en html/body (position: fixed, overflow: hidden,
+      overscroll-behavior: none, touch-action: none) y max-height/overflow-y: auto +
+      overscroll-behavior: contain en dialog.modal-dialog para permitir scroll interno.
+    - JS: bloquearFondoModal() / desbloquearFondoModal() preservando scrollX/scrollY,
+      compensando el ancho de barra de desplazamiento con padding-right para evitar
+      saltos horizontales, aplicando inert=true a header.banda/main/.ayuda-pie/#barra-envio
+      y bloqueando wheel, touchmove y teclas de scroll fuera del modal.
+    - Al cancelar (botón o Escape) se restaura scrollY exacto y foco en el disparador;
+      al confirmar se libera completamente el bloqueo.
+  * Pruebas: Subagente 4bfa1f7a (6/6 PASS: wheel, PageDown/ArrowDown, toque,
+    sin salto horizontal, Cancelar/Escape/Confirmar, scroll interno en 360x240,
+    modo claro/oscuro y 6 resoluciones 360x740 a 1920x1080).
+================================================================================
+
+
+[FASE 4.5 - CONFIRMACIÓN AL CAMBIAR CORREO (H-26)] - COMPLETADA
+--------------------------------------------------------------------------------
+- H-26 (Cambio de correo directo sin confirmación ni advertencia de borrador):
+  * Corrección implementada reutilizando el modal accesible existente (#modal-cerrar-sesion)
+    mediante configuración por modo (MODOS_MODAL: "cerrar" | "cambiar") en
+    web/docente/index.html, sin duplicar estilos ni lógica de bloqueo/foco:
+    - #i-cambiar y #bd-salir abren el modal en modo "cambiar" con título
+      "¿Estás seguro de que quieres cambiar de correo?", descripción
+      "Se cerrará tu sesión actual y tendrás que verificar tu identidad con el nuevo correo.",
+      advertencia condicional cuando hay reporte sin enviar ("Si cambias de correo, perderás
+      la información del reporte que estás completando.") y botones Cancelar / Cambiar correo.
+    - #k-cambiar ("Usar otro correo" en OTP) mantiene navegación directa sin modal al no
+      existir sesión activa ni progreso que perder.
+    - Mantiene bloqueo de scroll/fondo (H-25), foco inicial en Cancelar, trampa Tab, Escape,
+      aislamiento de borradores/datos entre cuentas y persistencia de bloqueos OTP en BD.
+  * Pruebas: Subagente fdc1173b (5/5 PASS: pantalla principal, reporte en proceso,
+    advertencia condicional, Cancelar/Escape, aislamiento 2 cuentas, persistencia OTP 429,
+    regresión H-21/H-25, modo claro/oscuro y 6 resoluciones 360x740 a 1920x1080).
+================================================================================
+
+
+[FASE 5 / 5.2 - INTEGRACIÓN DEFINITIVA EN MAIN (OPCIÓN A) Y PUBLICACIÓN] - COMPLETADA
+--------------------------------------------------------------------------------
+- Respaldo local conservado: rama respaldo/pre-integracion-main en 5abb315.
+- Worktree temporal de comparación (soporte-trilce-leydi) limpiado.
+- Compatibilidad producción (commit 028b589): añadida creación idempotente de
+  docente_codigos e índice idx_docente_codigos_correo en _asegurar_bloqueos_otp(cur)
+  de main.py, junto con docente_bloqueos_otp, tickets.clave_idempotencia e
+  idx_tickets_idempotencia.
+- Integración con origin/main (commit 6e2f93e):
+  * Preservados los commits de Leydi (9b1c4d8, 6614fe1) en el historial Git.
+  * Resuelto conflicto de web/docente/index.html a favor de la Versión A validada
+    (H-01..H-26 y O-01..O-07).
+- Pruebas finales de integración: FASE5_INTEGRATION_ALL_OK (salud, 3 portales HTTP 200,
+  migraciones idempotentes BD, OTP + bloqueo, idempotencia tickets, Mis reportes,
+  Soporte, Admin y plantillas Brevo).
+- Publicación: merge fast-forward en main y push normal a origin/main (6614fe1..6e2f93e).
+================================================================================
+
+
+[FASE 5.3 / H-27 - DIFERENCIACIÓN CONTEXTUAL DE CORREOS OTP] - COMPLETADA (En rama mejoras/fase-1-entorno)
+--------------------------------------------------------------------------------
+- H-27 (Correos de registro e inicio de sesión indistinguibles):
+  * correos.py: plantilla base parametrizada armar_correo_codigo(..., proposito, reenvio,
+    expira_min) mediante tabla PLANTILLAS_OTP para los 4 casos:
+    1. Registro: "Bienvenido a Soporte Trilce · Verifica tu cuenta" / "¡Bienvenido a Soporte Trilce!"
+    2. Reenvío registro: "Nuevo código de registro · Bienvenido a Soporte Trilce" (indica usar el más reciente)
+    3. Inicio de sesión: "Tu código de inicio de sesión · Soporte Trilce" / "Verifica tu inicio de sesión"
+    4. Reenvío login: "Nuevo código de inicio de sesión · Soporte Trilce" (indica usar el más reciente)
+    - Todos conservan diseño Trilce, código destacado y expiración real (10 minutos).
+  * main.py: columna docente_codigos.proposito (migración idempotente), validación server-side
+    de propósito en /docentes/solicitar-codigo y /docentes/verificar-codigo (impide usar un
+    código de registro para login o viceversa, y evita spoofing de propósito).
+  * web/docente/index.html: envía proposito ("registro" | "login") y reenvio: true según origenOTP.
+  * Pruebas: H27_BACKEND_AND_EMAILS_OK + Subagente 0d5c3caa (registro, reenvío registro, login,
+    reenvío login, mismatch 401, invalidación, plantilla HTML móvil/escritorio, regresión H-20/22/23).
+================================================================================
+
+
+[PUBLICACIÓN DEFINITIVA H-27 EN MAIN] - COMPLETADA
+--------------------------------------------------------------------------------
+- Respaldo local creado: rama respaldo/pre-h27-main en d664bc5.
+- Integración fast-forward en main y push normal a origin/main:
+  * Commit definitivo: d664bc5a77014f9cb708d1207c71cbab04bd0719 (6e2f93e..d664bc5).
+  * Solo archivos H-27 publicados: correos.py, main.py, web/docente/index.html.
+- Verificación de producción (Render / Neon):
+  * https://soporte-trilce.onrender.com/salud/db -> {"base_de_datos":"ok"}
+  * Los 3 portales públicos responden HTTP 200.
+================================================================================
+
+
+[H-28 - ORIENTACIÓN AL DOCENTE NO REGISTRADO EN OTP] - COMPLETADA (En rama mejoras/h28-orientacion-otp)
+--------------------------------------------------------------------------------
+- H-28 (Orientación en pantalla de verificación de inicio de sesión sin enumeración):
+  * main.py: diferenciados los mensajes neutros iniciales (MENSAJE_NEUTRO_OTP y
+    MENSAJE_NEUTRO_REGISTRO_OTP, sin la expresión "nuevo código") del mensaje de
+    reenvío (MENSAJE_NEUTRO_REENVIO_OTP). Respuestas idénticas para correos
+    registrados y no registrados.
+  * web/docente/index.html: incorporada la sección #k-orientacion-registro en
+    #codigo-paso (visible únicamente en el flujo de inicio de sesión y de forma
+    uniforme para cualquier correo):
+    - Título: "¿Es tu primera vez en Soporte Trilce?"
+    - Texto: "Si todavía no tienes una cuenta, debes registrarte antes de iniciar sesión."
+    - Botón: "Crear una cuenta" (#k-crear-cuenta, 44px, abre #registro-paso con campos
+      vacíos respetando H-22 y limpiando datos previos de OTP).
+  * Pruebas: H28_API_NEUTRALITY_OK + Subagente 5f3fba78 (correo no registrado, registrado,
+    acceso a registro limpio, oculto en registro, modo claro/oscuro, teclado Tab/Enter,
+    6 resoluciones 360x740 a 1920x1080 y regresión H-20/H-22/H-23/H-27).
+================================================================================
+
+[H-28 - INTEGRACIÓN Y PUBLICACIÓN] - PUBLICADA EN origin/main
+--------------------------------------------------------------------------------
+- 2026-12-01: git fetch confirmó que origin/main seguía en d664bc5 antes de integrar.
+- Respaldo local: respaldo/pre-h28-main-20261201-134217.
+- main avanzó por fast-forward a 1857533; único cambio integrado: H-28 en main.py y
+  web/docente/index.html. Diff revisado sin credenciales ni archivos locales sensibles.
+- Verificaciones previas al push: git diff --check y py_compile de main.py correctos.
+- Push normal completado; git fetch posterior confirma HEAD y origin/main en 1857533,
+  rama main limpia y sincronizada.
+- Render: no verificable desde este entorno; las cinco URLs consultadas (salud, salud/db
+  y tres portales) devolvieron HTTP 403. No se declara despliegue ni validación productiva.
+================================================================================
+
+[FASE 6.1 - PRIMERA PROPUESTA VISUAL LOCAL] - EN REVISIÓN
+--------------------------------------------------------------------------------
+- Rama mejoras/fase-6-redisenio-docente desde origin/main 1857533; respaldo local
+  respaldo/pre-fase-6. Sin push ni cambios en producción.
+- Base44: portada observada en editor autorizado; preview /acceso devolvió error.
+  Documentadas dependencias y decisiones pendientes en FASE6_DEPENDENCIAS.md.
+- web/docente/index.html: Inter, paleta neutra/naranja, portada y estilos sobrios,
+  supresión visual de efectos decorativos, temas claro/oscuro y resumen reciente
+  mediante GET /docentes/mis-reportes autenticado. No se cambiaron contratos.
+- Verificación local: salud/db ok, portal HTTP 200, sintaxis JS node --check,
+  git diff --check y revisión visual de portada, acceso claro/oscuro, OTP H-28 y
+  apertura de registro vacío. No se completó validación integral ni móvil.
+- Pendiente: historial nativo y etapa única; revisión de exposición de prioridad en
+  API; decisiones y migraciones de catálogo/ubicación; contraste y regresión integral.
+  Resumen autenticado aún requiere validación funcional con cuenta de prueba local.
+================================================================================
+
+[FASE 6.2 - NAVEGACIÓN Y PRIVACIDAD] - EN CURSO
+--------------------------------------------------------------------------------
+- Rama mejoras/fase-6-redisenio-docente; respaldo respaldo/pre-fase-6 conservado.
+- Base44 inspeccionado en Brave: árbol de componentes y rutas accesible; se respetó
+  la restricción de edición/exportación. Sin modificación del proyecto Base44.
+- API: creación normal e idempotente, historial y seguimiento omiten prioridad;
+  el cálculo y los endpoints de gestión conservan sus reglas.
+- Portal: etapa única, indicador Paso X de 5, historial con etapa e identificador
+  efímero; restauración de borrador con etapas navegables y foco en encabezado.
+  Encuesta: estilos y tema acordes al portal. Sin cambios de catálogo ni reglas SLA.
+- Pruebas locales: registro y OTP, neutralidad, reenvío, cinco intentos y bloqueo;
+  envío, respuesta idempotente, privacidad, historial, seguimiento y encuesta;
+  soporte/admin y ciclo de estados; QR válido/inválido a nivel API; regreso/avance,
+  borrador, confirmación de cierre y acceso por teclado. Sintaxis JS/Python y diff.
+- Pendiente: confirmar regla para CPU antes de introducir categoría; migración de
+  catálogo y prueba integral, seis resoluciones, WCAG, móvil/Android, QR en UI,
+  bloqueo/modales en todos los tamaños, H-27 y regresión completa. El control de
+  viewport no cambió el tamaño real (782x668), no se declara verificación responsive.
+================================================================================
+
+[FASE 6.3 - CATÁLOGO, NAVEGACIÓN Y REGRESIÓN LOCAL]
+--------------------------------------------------------------------------------
+- Redundancia: Cambiar correo cerraba sesión y abría login sin editar identidad;
+  retirada de sesiones autenticadas. Se conserva Cerrar sesión con confirmación,
+  advertencia de borrador y bloqueo del fondo; Usar otro correo permanece en OTP.
+- Navegación: tras recargar se perdía la asociación efímera con el historial.
+  Se recupera la asociación desde sessionStorage y se valida la sesión y etapa;
+  no se guardan datos personales ni tokens en history.state. Se evita duplicar la
+  entrada de una etapa y se invalida el acceso tras cierre o envío.
+- QR: token entrante retirado de URL e historial tras conservarlo en la pestaña;
+  QR válido e inválido y recarga verificados en UI local. Si el navegador bloquea
+  sessionStorage se conserva el enlace original para no romper el acceso QR.
+- Catálogo docente de PostgreSQL: Monitor; CPU; Impresora; Proyector; Internet.
+  PC y registros históricos permanecen; categorías no confirmadas no se ofrecen.
+  Migración migrations/001_fase6_catalogo_docente.sql aplicada dos veces solo en
+  trilce_local (2/21 inserciones y luego 0/0), sin eliminaciones ni reasignaciones.
+- CPU: no enciende y se apaga inesperadamente son críticas en clase; demás fallas
+  medias; fuera de clase baja un nivel. Reglas/plazos existentes: 15/30/50 min.
+  API docente no expone prioridad; gestión autorizada conserva prioridad.
+- H-17: corregido backend para exigir 3 letras como el frontend (mínimo 10 caracteres).
+- Pruebas: flechas reales de Brave paso 3->2->3; recarga y avance/retroceso;
+  borrador, cierre, OTP, H-20/H-22/H-23/H-27/H-28, idempotencia, catálogo,
+  prioridades CPU, seguimiento y encuesta en BD local. Soporte/admin HTTP y API.
+- Playwright + Brave: dimensiones efectivas 360x740; 390x844; 768x1024;
+  1150x727; 1366x768; 1920x1080; formulario y modal en ambos temas, sin scroll
+  horizontal. Contrastes de texto principales >=4.5:1; esto no es auditoría WCAG.
+- Limitaciones: no hubo dispositivo ni emulador Android; gestos/botón físico y
+  lector de pantalla no verificados. Migración NO aplicada a producción. Antes de
+  una eventual publicación debe revisarse/aplicarse con respaldo y autorización.
+================================================================================
+
+[FASE 6.4 - DENOMINACIONES DE EQUIPOS Y ACCESIBILIDAD] - VERIFICADO LOCALMENTE
+--------------------------------------------------------------------------------
+- Paso 4: etiquetas Monitor y CPU obtenidas directamente del catálogo real; sin
+  cambios de iconos, identificadores, fallas, prioridad ni registros históricos.
+- API/catálogos y selectores de soporte y administración verifican ambos nombres;
+  historial y seguimiento docente verifican CPU. Se conservan 7 tickets PC locales.
+- Axe-core 4.14.1 con Playwright: paso 4 en claro y oscuro sin infracciones
+  automáticas detectadas; bienvenida, acceso, OTP, etapas y modal evaluados en claro.
+  Avisos transitorios de contraste en paso 1 y registro no se reprodujeron tras
+  estabilizar la interfaz; registro repetido en claro y oscuro sin infracciones.
+- Limitaciones: sin dispositivo/emulador Android ni lector de pantalla disponible;
+  el análisis automático no reemplaza una auditoría ni pruebas con usuarios.
+================================================================================
+
+[FASE 6.5 - INDICADOR DE PROGRESO] - VERIFICADO LOCALMENTE
+--------------------------------------------------------------------------------
+- Causa: pintarPasos() contaba respuestas almacenadas en lugar del paso visible;
+  al retroceder se conservaban selecciones y segmentos de etapas posteriores.
+- Corrección: segmentos y texto usan etapaVisible; se actualizan en navegarEtapa(),
+  sin eliminar respuestas ni cambiar navegación, reglas o datos del reporte.
+- Verificación real con Playwright/Brave: pasos 1..5 y colores calculados, atrás,
+  adelante, flecha interna, recarga y respuestas conservadas en claro y oscuro;
+  restauración de borrador y QR válido con salto 1->4. Revisión de pantalla en
+  navegador integrado paso 3->2->3; axe del paso 4 sin infracciones automáticas.
+- Pendiente de fase 6: botón/gestos Android físicos y lector de pantalla real no
+  verificados; pruebas automáticas no sustituyen auditoría de accesibilidad.
+================================================================================
+
+[FASE 6.6 - SEGUIMIENTO INDIVIDUAL] - VERIFICADO LOCALMENTE
+--------------------------------------------------------------------------------
+- Tarjetas completas de Mis reportes y recientes abren vista individual con estado,
+  fecha real y resumen; línea vertical usa Pendiente/En proceso/Cerrado y fechas
+  registradas. No muestra prioridad ni notas internas. Se usa textContent para datos.
+- GET /docentes/mis-reportes/{id} autentica y filtra por docente; responde 404 para
+  reportes ajenos y 401 sin sesión. El enlace de encuesta se ofrece solo si está
+  resuelto y pendiente de respuesta. Encuesta existente sigue operativa.
+- GET /seguimiento/{token} ahora también exige sesión y propiedad; la confirmación
+  envía Bearer. Cambio de contrato: cualquier consumidor externo debe autenticarse.
+- Navegación: historial/lista/detalle y recientes->detalle->Mis reportes; back,
+  forward y recarga verificados; cerrar sesión limpia DOM y bloquea historial privado.
+- Pruebas reales locales: creación de tickets sintéticos nuevo/en_atencion/resuelto;
+  API de propietario y cuenta ajena; seguimiento en vivo tras atención; encuesta;
+  Playwright 390x844 claro y 1366x768 oscuro; axe en detalle claro y oscuro sin
+  infracciones detectadas. No se probó botón físico ni gesto Android o lector real.
+================================================================================
+
+[FASE 6.7 - MIS REPORTES Y REVISIÓN DE MODO OSCURO] - LOCAL
+--------------------------------------------------------------------------------
+- Rediseñado Mis reportes con cabecera, contador de resultados reales, acción
+  Registrar, filtros Todos/En proceso/Resueltos y tarjetas con falla, identificación,
+  sede, aula, fecha y estado. Conserva acceso al detalle y datos del backend.
+- El contador indica los 50 más recientes cuando se alcanza el límite del endpoint;
+  Registrar conduce al inicio si hay borrador para no descartarlo sin intención.
+- Pruebas locales: filtros y detalle en 360x740 claro y 1366x768 oscuro; estado
+  vacío; foco de teclado; aviso accesible de resultados; Registro con/sin borrador;
+  sin desbordamiento horizontal. No se alteraron reportes ni estados existentes.
+- Análisis oscuro: axe-core sin infracciones automáticas en listado, detalle,
+  paso 1, modal y errores de registro; muestras de contraste texto/fondo 16.15:1,
+  texto secundario/tarjeta 9.29:1. No sustituye revisión con lector ni usuarios.
+- Recomendación pendiente de decisión: texto de opciones de encuesta en .75rem
+  (12px a escala base) puede ser pequeño; revisar tamaño y distribución responsive.
+================================================================================
+
+[FASE 6.8 - INICIO DOCENTE] - LOCAL
+--------------------------------------------------------------------------------
+- Rediseño del inicio autenticado con menú de cuenta, iniciales/nombre reales,
+  fecha y saludo locales, resumen de reportes, tarjetas de registro y recientes,
+  iconos de equipo, acceso al seguimiento y ayuda; una columna en móvil.
+- /docentes/mis-reportes conserva el límite predeterminado de 50 y añade nombre y
+  conteos agregados de todos los tickets propios: total; nuevos pendientes; resueltos
+  cerrados. ?todos=true carga el historial completo sin cambiar permisos ni esquema.
+- Pruebas locales con cuentas sintéticas: OTP real simulado; contadores contra BD;
+  55 tickets en transacción revertida (50 por defecto y 55 con todos); historial,
+  seguimiento, menú, cierre, foco, borrador, vacío y formulario compacto.
+- Playwright/Brave: 360x740; 390x844; 1366x768; 1920x1080 en ambos temas sin
+  desbordamiento; capturas visuales móvil/escritorio y axe sin infracciones en inicio
+  claro/oscuro. No se probó Android físico ni lector de pantalla real.
+================================================================================
+
+[FASE 6.9 - CABECERA DOCENTE COMPARTIDA] - LOCAL
+--------------------------------------------------------------------------------
+- Cabecera reutilizable en portal y encuesta: logo institucional existente, tema,
+  nombre y correo reales, iniciales, flecha y cierre de sesión con confirmación.
+- Menú disponible en pantallas autenticadas; encuesta pública sin avatar. Cierre
+  por clic exterior, Escape y navegación, conservando la navegación y borradores.
+- Brave/Playwright local: 360x740 y 1366x768 en claro y oscuro; inicio, formulario,
+  historial, detalle y encuesta; cinco pasos, retroceso/avance y recarga; cierre
+  y cancelación, advertencia de borrador; encuesta pública y tema. Sin errores JS.
+- El servidor local aislado sirve JS/CSS/PNG con sus tipos MIME. Pruebas en puerto
+  8001; no se comprobó Android físico, lector real ni envío nuevo de incidencia.
+================================================================================
+
+[FASE 6.10 - ENLACES Y SESIÓN EN FORMULARIO] - LOCAL
+--------------------------------------------------------------------------------
+- Retirado el cierre de sesión redundante junto a Mis reportes; se conserva el
+  menú del avatar con confirmación y advertencia de borrador.
+- Enlaces y botones de navegación sin subrayado permanente; hover solo con
+  puntero fino y foco visible para teclado, en ambas páginas y ambos temas.
+- Brave/Playwright local: 1366x768 y 390x844 táctil; claro/oscuro; hover y foco;
+  pasos 4/5 y segmentos; retroceso/avance, recarga y respuestas conservadas;
+  confirmación de cierre cancelada. Sin Android físico.
+================================================================================
+
+[FASE 6.11 - TARJETA DE REGISTRO] - LOCAL
+--------------------------------------------------------------------------------
+- Icono y textos de la tarjeta Registrar un problema alineados horizontalmente;
+  aviso y botones de borrador conservados debajo sin modificar comportamiento.
+- Brave/Playwright: 390x844 táctil y 1366x768; temas claro y oscuro; inicio de
+  incidencia y recuperación de borrador; sin desbordamiento. Sin Android físico.
+================================================================================
+
+[FASE 6.12 - PARIDAD DE TEMAS Y FORMULARIO] - LOCAL
+--------------------------------------------------------------------------------
+- Eliminada la franja de identidad repetida; Mis reportes se conserva a la derecha.
+- Corregida la especificidad del estilo responsive de reportes recientes, que
+  alteraba distribución y bordes en modo oscuro. Colores mediante variables actuales.
+- Comparación geométrica al cambiar temas en Brave a 390x844 y 1366x768: inicio,
+  acceso, registro, OTP, error, confirmación, cinco pasos, historial, seguimiento
+  y encuesta; historial y seguimiento con datos locales reales. Sin diferencias
+  medidas superiores a 0.6px en elementos visibles. Axe en formulario y menú en
+  ambos temas sin infracciones automáticas; recarga, borrador y navegación nativa.
+- Sin Android físico ni lector de pantalla real; confirmación y algunos estados
+  se mostraron mediante control de interfaz para comparar su geometría.
+================================================================================
+
+[FASE 6.13 - CONFIRMACIÓN DE NUEVO REPORTE] - LOCAL
+--------------------------------------------------------------------------------
+- Confirmación accesible antes de descartar un borrador al iniciar un reporte nuevo;
+  cancelar, Escape y pulsar fuera lo conservan; confirmar inicia el paso 1 limpio.
+- Reutilizados estilos, bloqueo de fondo y foco de diálogos existentes.
+- Brave/Playwright en 390x844 táctil y 1366x768, temas claro y oscuro: botón,
+  Escape, clic exterior, foco, confirmación, acceso sin borrador y conteo de
+  reportes enviados sin cambios; geometría de diálogo igual en ambos temas.
+- Sin prueba en dispositivo Android físico.
+================================================================================
+
+[FASE 6.14 - INTERACCIÓN DE BOTONES] - LOCAL
+--------------------------------------------------------------------------------
+- Efectos de botones y avatar centralizados: oscurecimiento y sombra discretos,
+  pulsación sin desplazamiento, transición de 180 ms y respeto de movimiento
+  reducido; hover limitado a puntero fino y estados deshabilitados excluidos.
+- Eliminadas animaciones previas de desplazamiento de botones y de selección en
+  encuesta; se conservan señales de selección y foco de teclado.
+- Brave/Playwright: escritorio 1366x768 y móvil táctil 390x844; claro/oscuro;
+  principales, enlaces, tarjetas, menú, confirmación y encuesta; hover reversible,
+  duración, geometría, foco y deshabilitados. Sin dispositivo Android físico.
+================================================================================
+
+[FASE 6.15 - ICONOS Y ESTADOS DEL ENCABEZADO] - LOCAL
+--------------------------------------------------------------------------------
+- Revisada la vista previa abierta de Base44 en Brave. Selector compartido con
+  luna en claro y sol en oscuro; sin contorno ni fondo en reposo y área de 44px.
+- Hover gris y redondeado en selector y perfil completo, sin sombra ni movimiento;
+  foco de teclado conservado y estados sin hover persistente en móvil táctil.
+- Brave/Playwright: portal y encuesta en 390x844 y 1366x768, ambos temas; iconos,
+  dimensiones, transición, perfil, Escape y foco. Sin Android físico.
+================================================================================
+
+[FASE 6.16 - AYUDA COMPARTIDA] - LOCAL
+--------------------------------------------------------------------------------
+- Retirada la tarjeta de ayuda del inicio; mensaje de ayuda único y compartido
+  entre portal y encuesta con el estilo y alineación del pie del formulario.
+- Reducido el espacio inferior del inicio tras retirar la tarjeta.
+- Brave/Playwright: 1366x768 y 390x844 táctil; claro y oscuro; inicio, formulario,
+  borrador, historial, detalle, confirmación y encuesta. Se revisó la portada en
+  captura de página completa. Sin Android físico.
+================================================================================
+
+[FASE 6.17 - HOVER DE ENLACES] - LOCAL
+--------------------------------------------------------------------------------
+- Enlaces de navegación excluidos del sombreado general de botones; solo muestran
+  subrayado con puntero y mantienen el foco visible para teclado.
+- Brave/Playwright: escritorio 1366x768 y móvil táctil 390x844; temas claro y
+  oscuro; inicio, formulario, historial y detalle; efectos de botones principales,
+  secundarios y controles del encabezado conservados. Sin Android físico.
+================================================================================
+
+[AUDITORÍA INTEGRAL DOCENTE - 2 DICIEMBRE 2026] - LOCAL
+--------------------------------------------------------------------------------
+- Respaldo local respaldo/auditoria-docente-20261202 en 93759c7.
+- Corregidas entradas ficticias y desincronización del historial; identificador
+  de reporte por entrada y recuperación de borrador tras visitar historial.
+- Corregido desbordamiento de textos largos en resumen del seguimiento.
+- OTP registro y acceso; reenvío y error; incidencia real sintética; QR válido
+  e inválido; idempotencia; permisos; soporte; estados; encuesta y roles locales.
+- Volumen 0/1/2/3/10/50/100, cronología y contadores; 100 en 0,38 s local.
+- Once viewports y giro en Brave; Firefox/WebKit/Chrome/Edge en cuatro tamaños;
+  perfiles móviles emulados y axe en cinco vistas de cada tema. Datos temporales
+  de auditoría eliminados sin tocar datos preexistentes.
+- No verificados: dispositivos físicos, Samsung Internet/Safari reales, gestos,
+  teclado virtual, lector real y cargas superiores a 100. Ver FASE6_DEPENDENCIAS.
+================================================================================
+
+[INTEGRACIÓN FASE 6 - BLOQUEADA POR DEPENDENCIA DE PRODUCCIÓN]
+--------------------------------------------------------------------------------
+- origin/main y main local permanecen en 1857533; desarrollo en c6e1738.
+- Respaldos locales: respaldo/pre-publicacion-fase6-main-20261202 y
+  respaldo/pre-publicacion-fase6-desarrollo-20261202. Sin conflictos de historial.
+- El catálogo público de producción ofrece PC pero no Monitor ni CPU. El backend
+  nuevo deja de ofrecer PC y exige las categorías de la migración 001, aplicada
+  solo localmente. Publicar sin migración provocaría pérdida de opciones docentes.
+- No se hizo merge ni push. Previamente se requieren respaldo verificable de Neon,
+  revisión y aplicación coordinada de migración no destructiva y validación.
+- Compilación y comprobaciones locales de navegación, API, encuesta y portales
+  pasaron; revisión por patrones no encontró credenciales ni archivos locales.
+================================================================================
+
+[PREPARACIÓN DE PUBLICACIÓN FASE 6 - 3 DICIEMBRE 2026]
+--------------------------------------------------------------------------------
+- origin/main avanzó a 54dbc90 con dos commits de soporte; respaldo local
+  respaldo/main-remoto-20261203. Integrados sin conflicto en trabajo aislado
+  codex/integracion-fase6-20261203; último commit local a7a224f.
+- Regresión local de navegación docente y portales de soporte/administración;
+  idempotencia; permisos; estados y encuesta: aprobada en PostgreSQL local.
+- El catálogo público sigue ofreciendo PC y no Monitor ni CPU. La migración 001
+  activaría fallas que el backend antiguo clasifica con prioridad por defecto.
+- Consolas Neon y Render sin sesión; respaldo y esquema real no verificados.
+  No hay migración de producción ni push. Plan: PLAN_DESPLIEGUE_FASE6.md en
+  el árbol de integración; aún se debe implementar y ensayar la transición.
+================================================================================
+
+[PREPARACIÓN COMPATIBLE - 3 DICIEMBRE 2026]
+--------------------------------------------------------------------------------
+- Render accesible; API activa en 54dbc90 y tres portales desplegados. Neon
+  presentó inicio de sesión en Brave; respaldo y esquema de producción sin validar.
+- En codex/integracion-fase6-20261203, commit ccbdffc conserva PC hasta disponer
+  de Monitor y CPU, acepta clientes antiguos y prepara fallas nuevas inactivas.
+- Cuatro pruebas unitarias y migración repetida en tablas temporales locales: OK.
+  Navegación, API, encuesta y portales verificados en entorno local integrado.
+- Pendiente: acceso a Neon, restauración aislada, validación de esquema, diseño
+  de activación controlada y pruebas sobre copia; no hubo migración ni push.
+================================================================================
+
+[PUBLICACION FASE 6 - 3 DICIEMBRE 2026]
+- Aplicacion 338e137 integrada y publicada en main por avance directo.
+- Neon: respaldo comparado y copia recuperada; migraciones 001, 003 y 002 aplicadas. Cinco categorias activas; conservados 50 reportes existentes al corte.
+- En copia aislada: cinco flujos docente-soporte-seguimiento-encuesta; OTP, QR, idempotencia, permisos, prioridad y SLA aprobados.
+- Render: API, docente y soporte activos; administracion sin cambios de contenido. Tres portales y catalogo publico respondieron.
+- Sin pruebas autenticadas de escritura en produccion; las paginas antiguas pueden requerir recarga para seguimiento. Ver PLAN_DESPLIEGUE_FASE6.md.
+
+
+[FASE 7.2 - CATÁLOGO DINÁMICO DE ACTIVOS - 3 DICIEMBRE 2026]
+- Rama local codex/fase-7-2-catalogo, rebasada sobre origin/main 3ed0d0b.
+- API admin CRUD de tipos/fallas (listar/crear/editar/activar/desactivar/ordenar); control de rol admin y validación de duplicados/relaciones. Desactivación lógica de fallas, IDs e historial conservados.
+- GET /catalogo ya no filtra por lista fija de categorías; docente renderiza fallas/tipos recibidos y mantiene icono genérico para nombres no reconocidos.
+- Tipos nuevos desactivados por defecto y no activables si carecen de regla de prioridad aprobada. Reutilizadas tablas existentes. Sin migración necesaria; local_schema actual se mantiene.
+- Verificación: py_compile Python PASS; import FastAPI y 7 rutas catálogo PASS; parse JS docente/admin PASS; git diff --check PASS; PostgreSQL aislado accesible y cinco categorías vigentes más PC histórico confirmados.
+- Flujos CRUD sintéticos, creación integral de ticket/autorización admin vs no admin y revisión visual responsive/temas pendientes de ejercicio UI; no se alteró dataset local. Producción, Neon, push y Render fuera de alcance.
