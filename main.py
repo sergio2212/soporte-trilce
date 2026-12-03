@@ -105,8 +105,11 @@ def calcular_prioridad(cur, tipo_falla_id: int, en_clase: bool):
         (tipo_falla_id,),
     )
     fila = cur.fetchone()
-    prioridad = PRIORIDAD_POR_EQUIPO.get((fila["nombre"] if fila else "").strip().lower(), "media")
-    if fila and fila["nombre"].strip().lower() == "cpu":
+    nombre_tipo = (fila["nombre"] if fila else "").strip().lower()
+    if nombre_tipo not in PRIORIDAD_POR_EQUIPO and nombre_tipo != "monitor" and nombre_tipo != "cpu" and nombre_tipo != "internet":
+        raise HTTPException(status_code=409, detail="Tipo sin regla de prioridad configurada")
+    prioridad = PRIORIDAD_POR_EQUIPO.get(nombre_tipo, "media")
+    if fila and nombre_tipo == "cpu":
         # Solo las fallas que impiden operar la unidad se equiparan a la PC histórica.
         prioridad = "critica" if fila["descripcion"].strip().lower() in {"no enciende", "se apaga inesperadamente"} else "media"
     if not en_clase:
@@ -214,44 +217,27 @@ def salud_db():
 # ------------------------------------------------------------------
 # Página del docente (sin login)
 # ------------------------------------------------------------------
-ORDEN_EQUIPOS = ["PC", "Monitor", "CPU", "Impresora", "Proyector", "Internet"]
-EQUIPOS_DOCENTES = {nombre.lower(): nombre for nombre in ORDEN_EQUIPOS}
+ORDEN_EQUIPOS = ["Monitor", "CPU", "Impresora", "Proyector", "Internet"]
+
+def icono_tipo(nombre: str) -> str:
+    return {"monitor":"monitor", "cpu":"cpu", "pc":"pc", "impresora":"impresora", "proyector":"proyector", "internet":"internet"}.get(nombre.strip().lower(), "generico")
 
 
 def _catalogo_tipos(cur):
     cur.execute(
         """
-        SELECT te.id AS tipo_id, te.nombre AS tipo, f.id, f.descripcion, f.es_otro
+        SELECT te.id AS tipo_id, te.nombre AS tipo, te.id tipo_orden, f.id, f.descripcion, f.es_otro
         FROM tipos_falla f JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
-        WHERE f.activo AND lower(trim(te.nombre)) = ANY(%s)
-        ORDER BY te.id, f.orden, f.id
-        """, (list(EQUIPOS_DOCENTES),)
+        WHERE f.activo AND lower(trim(te.nombre)) <> 'pc'
+        ORDER BY (SELECT min(f2.orden) FROM tipos_falla f2 WHERE f2.tipo_equipo_id=te.id), te.id, f.orden, f.id
+        """
     )
     tipos = {}
     for f in cur.fetchall():
-        nombre = EQUIPOS_DOCENTES[f["tipo"].strip().lower()]
-        t = tipos.setdefault(f["tipo_id"], {"id": f["tipo_id"], "nombre": nombre, "fallas": []})
+        nombre = f["tipo"].strip()
+        t = tipos.setdefault(f["tipo_id"], {"id": f["tipo_id"], "nombre": nombre, "orden": f["tipo_orden"], "icono": icono_tipo(nombre), "fallas": []})
         t["fallas"].append({"id": f["id"], "descripcion": f["descripcion"], "es_otro": f["es_otro"]})
-    # Durante la transición conserva PC hasta que ambas categorías estén disponibles.
-    nombres = {tipo["nombre"] for tipo in tipos.values()}
-    fallas_cpu = {f["descripcion"].strip().lower() for t in tipos.values() if t["nombre"] == "CPU" for f in t["fallas"]}
-    fallas_internet = {f["descripcion"].strip().lower() for t in tipos.values() if t["nombre"] == "Internet" for f in t["fallas"]}
-    completo = {"Monitor", "CPU", "Impresora", "Proyector", "Internet"}.issubset(nombres)
-    if completo and "no hay audio" in fallas_cpu and "no hay internet" in fallas_internet:
-        tipos = {ident: tipo for ident, tipo in tipos.items() if tipo["nombre"] != "PC"}
-    elif "PC" in nombres:
-        tipos = {ident: tipo for ident, tipo in tipos.items() if tipo["nombre"] not in {"Monitor", "CPU"}}
-    # Evita ofrecer dos opciones equivalentes cuando ya existe la opción histórica.
-    equivalentes = {"Impresora": ("No imprime / error de impresión", "No imprime"),
-                    "Proyector": ("No se ve la imagen", "No proyecta imagen")}
-    for tipo in tipos.values():
-        par = equivalentes.get(tipo["nombre"])
-        if par and all(any(f["descripcion"] == nombre for f in tipo["fallas"]) for nombre in par):
-            tipo["fallas"] = [f for f in tipo["fallas"] if f["descripcion"] != par[1]]
-    return sorted(
-        tipos.values(),
-        key=lambda t: ORDEN_EQUIPOS.index(t["nombre"]) if t["nombre"] in ORDEN_EQUIPOS else 99,
-    )
+    return list(tipos.values())
 
 
 @app.get("/catalogo")
@@ -261,6 +247,101 @@ def catalogo():
         cur.execute("SELECT id, nombre FROM sedes WHERE activa ORDER BY nombre")
         sedes = cur.fetchall()
         return {"sedes": sedes, "tipos": _catalogo_tipos(cur)}
+
+
+class TipoCatalogo(BaseModel):
+    nombre: str = Field(min_length=2, max_length=80)
+    orden: int = Field(default=0, ge=0, le=10000)
+    activo: bool = True
+
+class FallaCatalogo(BaseModel):
+    tipo_equipo_id: int
+    descripcion: str = Field(min_length=2, max_length=120)
+    es_otro: bool = False
+    orden: int = Field(default=0, ge=0, le=10000)
+    activo: bool = True
+
+def _nombre_catalogo(nombre):
+    nombre = " ".join(nombre.split())
+    if len(nombre) < 2 or not any(c.isalpha() for c in nombre):
+        raise HTTPException(400, "Nombre no válido")
+    return nombre
+
+def _validar_orden_falla(cur, tipo_id, orden, except_id=None):
+    cur.execute("SELECT id FROM tipos_falla WHERE tipo_equipo_id=%s AND orden=%s AND activo" + (" AND id<>%s" if except_id else ""), (tipo_id,orden,except_id) if except_id else (tipo_id,orden))
+    if cur.fetchone(): raise HTTPException(409,"Ya existe una falla activa con ese orden")
+
+@app.get("/admin/catalogo/tipos")
+def admin_catalogo(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur, cred))
+        cur.execute("SELECT t.id,t.nombre,COALESCE(min(f.orden),0)::int orden,COALESCE(bool_or(f.activo),FALSE) activo, COALESCE(json_agg(json_build_object('id',f.id,'descripcion',f.descripcion,'es_otro',f.es_otro,'orden',f.orden,'activo',f.activo) ORDER BY f.orden,f.id) FILTER (WHERE f.id IS NOT NULL),'[]') fallas FROM tipos_equipo t LEFT JOIN tipos_falla f ON f.tipo_equipo_id=t.id GROUP BY t.id ORDER BY min(f.orden) NULLS LAST,t.id")
+        return {"tipos": cur.fetchall()}
+
+@app.post("/admin/catalogo/tipos", status_code=201)
+def crear_tipo_catalogo(datos: TipoCatalogo, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur, cred)); nombre=_nombre_catalogo(datos.nombre)
+        cur.execute("INSERT INTO tipos_equipo(nombre) VALUES(%s) RETURNING id",(nombre,))
+        return {"id":cur.fetchone()["id"]}
+
+@app.patch("/admin/catalogo/tipos/{tipo_id}")
+def editar_tipo_catalogo(tipo_id:int, datos:TipoCatalogo, cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); nombre=_nombre_catalogo(datos.nombre)
+        if datos.activo:
+            cur.execute("SELECT lower(nombre) n FROM tipos_equipo WHERE id=%s",(tipo_id,)); row=cur.fetchone()
+            if not row: raise HTTPException(404,"Tipo no encontrado")
+            if row["n"] not in PRIORIDAD_POR_EQUIPO and row["n"] not in {"monitor","cpu","internet"}: raise HTTPException(409,"No hay regla de prioridad para este tipo")
+            cur.execute("SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo",(tipo_id,))
+            if not cur.fetchone(): raise HTTPException(409,"Agrega una falla activa antes de habilitar el tipo")
+        cur.execute("UPDATE tipos_equipo SET nombre=%s WHERE id=%s RETURNING id",(nombre,tipo_id))
+        if not cur.fetchone(): raise HTTPException(404,"Tipo no encontrado")
+        cur.execute("SELECT id FROM tipos_falla WHERE tipo_equipo_id=%s ORDER BY orden,id LIMIT 1",(tipo_id,)); prim=cur.fetchone()
+        if prim: cur.execute("UPDATE tipos_falla SET orden=%s WHERE id=%s",(datos.orden,prim["id"]))
+        return {"id":tipo_id}
+
+@app.post("/admin/catalogo/fallas",status_code=201)
+def crear_falla_catalogo(datos:FallaCatalogo,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); desc=_nombre_catalogo(datos.descripcion)
+        cur.execute("SELECT EXISTS(SELECT 1 FROM tipos_equipo WHERE id=%s) existe",(datos.tipo_equipo_id,)); tipo=cur.fetchone()
+        if not tipo["existe"]: raise HTTPException(404,"Tipo no encontrado")
+        cur.execute("SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND lower(descripcion)=lower(%s)",(datos.tipo_equipo_id,desc))
+        if cur.fetchone(): raise HTTPException(409,"Ya existe esa falla en el tipo")
+        _validar_orden_falla(cur,datos.tipo_equipo_id,datos.orden)
+        if datos.activo: raise HTTPException(409,"Las fallas nuevas se crean inactivas; actívalas editándolas bajo un tipo desactivado")
+        cur.execute("INSERT INTO tipos_falla(tipo_equipo_id,descripcion,es_otro,orden,activo) VALUES(%s,%s,%s,%s,FALSE) RETURNING id",(datos.tipo_equipo_id,desc,datos.es_otro,datos.orden))
+        return {"id":cur.fetchone()["id"]}
+
+@app.patch("/admin/catalogo/fallas/{falla_id}")
+def editar_falla_catalogo(falla_id:int,datos:FallaCatalogo,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); desc=_nombre_catalogo(datos.descripcion)
+        cur.execute("SELECT tipo_equipo_id FROM tipos_falla WHERE id=%s",(falla_id,)); old=cur.fetchone()
+        if not old: raise HTTPException(404,"Falla no encontrada")
+        if old["tipo_equipo_id"] != datos.tipo_equipo_id: raise HTTPException(400,"No se puede cambiar la relación; crea la falla bajo el tipo correcto")
+        cur.execute("SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND lower(descripcion)=lower(%s) AND id<>%s",(datos.tipo_equipo_id,desc,falla_id))
+        if cur.fetchone(): raise HTTPException(409,"Ya existe esa falla en el tipo")
+        _validar_orden_falla(cur,datos.tipo_equipo_id,datos.orden,falla_id)
+        cur.execute("SELECT EXISTS(SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo) activo",(datos.tipo_equipo_id,)); tipo=cur.fetchone()
+        if datos.activo and tipo["activo"]: raise HTTPException(409,"Desactiva el tipo antes de activar o editar fallas")
+        cur.execute("UPDATE tipos_falla SET descripcion=%s,es_otro=%s,orden=%s,activo=%s WHERE id=%s",(desc,datos.es_otro,datos.orden,datos.activo,falla_id))
+        return {"id":falla_id}
+
+@app.delete("/admin/catalogo/tipos/{tipo_id}")
+def desactivar_tipo_catalogo(tipo_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); cur.execute("SELECT 1 FROM tipos_equipo WHERE id=%s",(tipo_id,))
+        if not cur.fetchone(): raise HTTPException(404,"Tipo no encontrado")
+        cur.execute("UPDATE tipos_falla SET activo=FALSE WHERE tipo_equipo_id=%s",(tipo_id,)); return {"id":tipo_id,"activo":False}
+
+@app.delete("/admin/catalogo/fallas/{falla_id}")
+def desactivar_falla_catalogo(falla_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); cur.execute("UPDATE tipos_falla SET activo=FALSE WHERE id=%s RETURNING id",(falla_id,))
+        if not cur.fetchone(): raise HTTPException(404,"Falla no encontrada")
+        return {"id":falla_id,"activo":False}
 
 
 @app.get("/qr/{token}")
@@ -783,8 +864,9 @@ def crear_ticket(
         falla = cur.fetchone()
         if not falla:
             raise HTTPException(status_code=400, detail="Falla no válida")
-        if falla["equipo"].strip().lower() not in EQUIPOS_DOCENTES:
-            raise HTTPException(status_code=400, detail="Este equipo no está disponible para nuevos reportes")
+        cur.execute("SELECT EXISTS(SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo) activo",(falla["tipo_equipo_id"],))
+        if not cur.fetchone()["activo"]:
+            raise HTTPException(status_code=400, detail="Este tipo no está disponible para nuevos reportes")
 
         desc_limpia = (datos.descripcion or "").strip() or None
         if falla["es_otro"]:

@@ -1579,8 +1579,7 @@ $("aulas").addEventListener("change", (e) => {
 $("equipos").addEventListener("change", (e) => {
   const tipo = catalogo.find((t) => String(t.id) === e.target.value);
   if (!tipo) return;
-  const ARTICULO = { PC: "la PC", Monitor: "al monitor", CPU: "a la CPU", Proyector: "al proyector", Impresora: "a la impresora", Internet: "al internet" };
-  $("titulo-falla").textContent = "¿Qué le pasa " + (ARTICULO[tipo.nombre] || ("a " + tipo.nombre.toLowerCase())) + "?";
+  $("titulo-falla").textContent = "¿Qué problema tiene " + tipo.nombre + "?";
   const cont = $("fallas");
   cont.replaceChildren();
   $("bloque-otro").classList.add("oculto");

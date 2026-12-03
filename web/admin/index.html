@@ -218,6 +218,8 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
   .fila-barra .et { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 5px; }
   .fila-barra .et b { font-family: var(--f-mono); font-size: .8rem; font-weight: 500; }
   .valor-grande { font-family: var(--f-display); font-size: 3.2rem; font-weight: 400; letter-spacing: -.02em; line-height: 1.05; color: var(--brand-txt); }
+  .catalogo-falla { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line); }
+  .catalogo-falla span { flex:1 1 220px; }
   .fila-barrah { display: grid; grid-template-columns: minmax(90px, 170px) 1fr 76px; gap: 10px; align-items: center; margin: 9px 0; font-size: .88rem; }
   .fila-barrah b { font-family: var(--f-mono); font-size: .78rem; font-weight: 500; }
 
@@ -1042,6 +1044,7 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
     <button class="nav-item" data-vista="sedes" type="button"></button>
     <button class="nav-item" data-vista="encuestas" type="button"></button>
     <button class="nav-item" data-vista="activos" type="button"></button>
+    <button class="nav-item" data-vista="catalogo" type="button"></button>
     <button class="nav-item" data-vista="reportes" type="button"></button>
     <button class="nav-item" data-vista="mensajes" type="button"></button>
     <div class="nav-grupo">Sistema</div>
@@ -1154,6 +1157,8 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
           <p id="pie-activos" class="pie-tabla"></p>
         </div>
       </section>
+
+      <section id="v-catalogo" class="oculto"><div class="cabecera"><div><h1>Catálogo de activos</h1><p>Tipos y fallas publicados en el formulario docente.</p></div><button id="cat-nuevo" class="btn primario" type="button">+ Nuevo tipo</button></div><p id="cat-error" class="error oculto" role="alert"></p><div id="cat-lista"></div></section>
 
       <!-- ===== Mensajes ===== -->
       <section id="v-mensajes" class="oculto">
@@ -1280,7 +1285,7 @@ const ETQ_PRIO = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baj
 const PLAZO_MIN = { critica: 15, alta: 15, media: 30, baja: 50 };
 const ADMIN = PAGINA === "admin";
 const ROL_PAGINA = ADMIN ? "admin" : "tecnico";
-const MENU = ADMIN ? ["panel", "tickets", "docentes", "sedes", "encuestas", "activos", "reportes", "mensajes", "config"] : ["tickets", "docentes", "encuestas", "mensajes", "config"];
+const MENU = ADMIN ? ["panel", "tickets", "docentes", "sedes", "encuestas", "activos", "catalogo", "reportes", "mensajes", "config"] : ["tickets", "docentes", "encuestas", "mensajes", "config"];
 const INICIO = ADMIN ? "panel" : "tickets";
 const ETQ_ACTIVO = { operativo: "Operativo", en_mantenimiento: "En mantenimiento", en_revision: "En revisión", baja: "De baja" };
 const VISTAS = {
@@ -1290,6 +1295,7 @@ const VISTAS = {
   sedes: { titulo: "Sedes y aulas", icono: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>' },
   encuestas: { titulo: "Encuestas", icono: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/>' },
   activos: { titulo: "Activos tecnológicos", icono: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
+  catalogo: { titulo: "Catálogo de activos", icono: '<path d="M4 5h16M4 12h16M4 19h16M8 3v4M16 10v4M10 17v4"/>' },
   mensajes: { titulo: "Mensajes", icono: '<path d="M4 5h16v11H9l-5 4z"/>' },
   reportes: { titulo: "Reportes", icono: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>' },
   config: { titulo: "Configuración", icono: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>' },
@@ -1540,6 +1546,7 @@ function irA(v) {
   $("miga").textContent = VISTAS[v].titulo;
   try { history.replaceState(null, "", "#/" + v); } catch (_) {}
   window.scrollTo({ top: 0 });
+  if (v === "catalogo") cargarCatalogoTipos();
   if (v === "sedes") cargarSedes();
   if (v === "docentes") cargarDocentes();
   if (v === "encuestas") cargarEncuestas();
@@ -1910,6 +1917,26 @@ function pintarMensajes() {
 // ============================================================
 // ACTIVOS TECNOLÓGICOS
 // ============================================================
+async function cargarCatalogoTipos() {
+  const box=$("cat-error"); box.classList.add("oculto");
+  try { const r=await api("/admin/catalogo/tipos"); if(!r.ok) throw new Error("No se pudo cargar el catálogo."); const d=await r.json(); pintarCatalogoTipos(d.tipos); }
+  catch(e){box.textContent=e.message;box.classList.remove("oculto");}
+}
+function pintarCatalogoTipos(tipos) {
+  const root=$("cat-lista"); root.replaceChildren();
+  for(const t of tipos){
+    const caja=el("article","caja"); caja.style.marginBottom="14px";
+    const head=el("div","cabecera"); head.append(el("div",null,t.nombre+(t.activo?" · Activo":" · Inactivo")));
+    const acciones=el("div","acciones");
+    const edit=el("button","btn chico","Editar tipo"); edit.type="button"; edit.onclick=async()=>{const nombre=prompt("Nombre del tipo",t.nombre);if(nombre===null)return;const orden=Number(prompt("Orden",t.orden)||0);const r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre,orden,activo:t.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();}; acciones.append(edit);
+    const toggle=el("button","btn chico",t.activo?"Desactivar":"Activar");toggle.type="button";toggle.onclick=async()=>{let r;if(t.activo)r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"DELETE"});else r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre:t.nombre,orden:t.orden,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(toggle);
+    const add=el("button","btn chico","+ Falla");add.type="button";add.onclick=async()=>{const descripcion=prompt("Descripción de la falla");if(!descripcion)return;const r=await api("/admin/catalogo/fallas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden:t.fallas.length,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(add);head.append(acciones);caja.append(head);
+    for(const f of t.fallas){const fila=el("div","catalogo-falla");fila.append(el("span",null,`${f.orden}. ${f.descripcion}${f.es_otro?" · Otro":""}${f.activo?"":" · inactiva"}`));const editF=el("button","btn chico","Editar");editF.type="button";editF.onclick=async()=>{const descripcion=prompt("Descripción",f.descripcion);if(descripcion===null)return;const orden=Number(prompt("Orden",f.orden)||0);const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden,es_otro:f.es_otro,activo:f.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};fila.append(editF);const b=el("button","btn chico",f.activo?"Desactivar":"Activar");b.type="button";b.onclick=async()=>{if(f.activo){const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"DELETE"});if(!r.ok)return toast("No se pudo desactivar");}else{const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion:f.descripcion,orden:f.orden,es_otro:f.es_otro,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");}cargarCatalogoTipos();};fila.append(b);caja.append(fila);}
+    root.append(caja);
+  }
+}
+$("cat-nuevo").addEventListener("click",async()=>{const nombre=prompt("Nombre del tipo de activo");if(!nombre)return;const r=await api("/admin/catalogo/tipos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre,orden:999,activo:false})});if(!r.ok)return toast((await r.json()).detail||"No se pudo crear");cargarCatalogoTipos();});
+
 function pintarActivos() {
   const q = $("a-buscar").value.trim().toLowerCase();
   const est = $("a-estado").value, sd = $("a-sede").value;
