@@ -234,7 +234,10 @@ def _catalogo_tipos(cur):
         t["fallas"].append({"id": f["id"], "descripcion": f["descripcion"], "es_otro": f["es_otro"]})
     # Durante la transición conserva PC hasta que ambas categorías estén disponibles.
     nombres = {tipo["nombre"] for tipo in tipos.values()}
-    if {"Monitor", "CPU"}.issubset(nombres):
+    fallas_cpu = {f["descripcion"].strip().lower() for t in tipos.values() if t["nombre"] == "CPU" for f in t["fallas"]}
+    fallas_internet = {f["descripcion"].strip().lower() for t in tipos.values() if t["nombre"] == "Internet" for f in t["fallas"]}
+    completo = {"Monitor", "CPU", "Impresora", "Proyector", "Internet"}.issubset(nombres)
+    if completo and "no hay audio" in fallas_cpu and "no hay internet" in fallas_internet:
         tipos = {ident: tipo for ident, tipo in tipos.items() if tipo["nombre"] != "PC"}
     elif "PC" in nombres:
         tipos = {ident: tipo for ident, tipo in tipos.items() if tipo["nombre"] not in {"Monitor", "CPU"}}
@@ -701,12 +704,15 @@ def _asegurar_idempotencia_tickets(cur):
     global _idempotencia_lista
     if _idempotencia_lista:
         return
-    cur.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS clave_idempotencia TEXT")
-    cur.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_idempotencia "
-        "ON tickets (docente_id, clave_idempotencia) WHERE clave_idempotencia IS NOT NULL"
-    )
-    _idempotencia_lista = True
+    cur.execute("SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='tickets' AND column_name='clave_idempotencia') AS columna, to_regclass('idx_tickets_idempotencia') IS NOT NULL AS indice")
+    estado = cur.fetchone()
+    if not estado["columna"]:
+        cur.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS clave_idempotencia TEXT")
+    if not estado["indice"]:
+        cur.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_idempotencia "
+            "ON tickets (docente_id, clave_idempotencia) WHERE clave_idempotencia IS NOT NULL"
+        )
 
 
 @app.post("/tickets", status_code=201)
@@ -829,6 +835,9 @@ def crear_ticket(
             """,
             (ticket["id"], equipo["sede_id"]),
         )
+    # Solo recordar la inicialización después de confirmar la transacción que la creó.
+    global _idempotencia_lista
+    _idempotencia_lista = True
     tareas.add_task(notificar_estado, ticket["id"])
     return {
         **ticket,

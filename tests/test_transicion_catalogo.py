@@ -42,7 +42,14 @@ class TransicionCatalogo(unittest.TestCase):
         self.assertEqual(self.nombres("PC", "Monitor"), ["PC"])
 
     def test_oculta_pc_solo_si_ambas_categorias_estan_disponibles(self):
-        self.assertEqual(self.nombres("PC", "CPU", "Monitor"), ["Monitor", "CPU"])
+        self.assertEqual(self.nombres("PC", "CPU", "Monitor"), ["PC"])
+
+    def test_transicion_completa_conserva_audio_e_internet(self):
+        nombres = ["PC", "Monitor", "CPU", "Impresora", "Proyector", "Internet"]
+        filas = [fila(i, nombre) for i, nombre in enumerate(nombres, 1)]
+        filas += [{**fila(3, "CPU"), "id": 90, "descripcion": "No hay audio"},
+                  {**fila(6, "Internet"), "id": 91, "descripcion": "No hay internet"}]
+        self.assertEqual([t["nombre"] for t in _catalogo_tipos(CursorCatalogo(filas))], nombres[1:])
 
     def test_no_oculta_la_unica_categoria_si_pc_no_existe(self):
         self.assertEqual(self.nombres("CPU"), ["CPU"])
