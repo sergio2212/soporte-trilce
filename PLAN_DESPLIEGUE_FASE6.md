@@ -1,5 +1,9 @@
 # Preparación de la publicación de fase 6 — pendiente de verificación
 
+> Actualización del 3 de diciembre de 2026: la fase 6 fue integrada y publicada
+> en `main` mediante el commit de aplicación `338e137`. Las secciones históricas
+> siguientes describen el estado que existía antes de la publicación.
+
 Fecha: 3 de diciembre de 2026. Integración local sobre `origin/main` 54dbc90 y desarrollo c6e1738. Este documento es un plan de trabajo; no acredita respaldo, permisos, esquema ni una migración ejecutada en Neon.
 
 ## Hallazgos previos
@@ -51,3 +55,11 @@ La API de Render figura activa en el commit 54dbc90 mediante despliegue automát
 - La interfaz docente se ejecutó en Brave con viewport móvil y solicitudes dirigidas a la API de prueba conectada a la copia. Se verificaron los cinco equipos y las fallas de cada uno en los pasos 4 y 5. No equivale a pruebas en un dispositivo físico. Las fuentes y otros recursos externos no se sirvieron mediante el intermediario de prueba.
 - `003_fase6_idempotencia.sql` prepara la columna y el índice antes del despliegue, sin modificar tickets existentes. Se ejecutó dos veces en la copia. El backend solo recuerda su inicialización después del commit de la transacción y evita ejecutar DDL si los objetos ya existen.
 - La API nueva exige autenticación en `/seguimiento/{token}`, mientras que el portal anterior llama a ese endpoint sin credenciales. Un despliegue de API antes del frontend puede detener temporalmente la actualización del estado de páginas antiguas; no se debe eliminar la verificación de identidad para ocultar esta incompatibilidad. Es necesario ensayar y coordinar los servicios Render y contemplar la recarga de sesiones antiguas antes de la publicación.
+
+## Publicación y comprobaciones posteriores
+
+- Se comparó el respaldo con producción en once tablas antes del cambio y se comprobó la recuperación mediante una rama hija. Se aplicaron primero `001` y `003` en producción: las fallas existentes conservaron sus estados y las nuevas quedaron inactivas.
+- Render desplegó y confirmó la API `338e137`; después se ejecutó `002`, guardando fuera del repositorio los estados previos y los cambios para recuperación. El catálogo público ofrece Monitor, CPU, Impresora, Proyector e Internet, con audio en CPU y falta de internet en Internet. Permanecieron los 50 reportes existentes contabilizados en ese momento.
+- La integración en `main` fue por avance directo desde `54dbc90`; el portal docente y Soporte desplegaron `338e137`. Administración mantuvo su despliegue anterior porque sus archivos no cambiaron y su contenido servido coincidió con el repositorio.
+- Los tres portales respondieron HTTP 200 y se abrieron en Brave emulado a 390 × 844 y 1366 × 768 sin errores de JavaScript ni desbordamiento horizontal en las pantallas públicas. Salud y conexión a base de la API respondieron correctamente. No se crearon reportes ni cuentas de prueba en producción; los flujos autenticados completos se probaron en la copia aislada, no en producción. Los usuarios con la interfaz antigua abierta podrían necesitar recargar para usar el seguimiento autenticado.
+- GitHub no devolvió estados de comprobación ni ejecuciones de Actions para el commit de aplicación al consultarse después del push. La ausencia de resultados no acredita una ejecución de CI.
