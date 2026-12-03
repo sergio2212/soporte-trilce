@@ -1,4 +1,7 @@
--- Fase 6: catálogo ampliado; conserva categorías, fallas y referencias históricas.
+-- Fase 6 (preparación): conserva categorías, fallas y referencias históricas.
+-- No ejecutar en producción antes de validar respaldo y esquema en una copia aislada.
+-- Las fallas nuevas se insertan inactivas para no exponerlas al backend anterior.
+-- La activación coordinada requiere validar qué filas son nuevas y sus estados previos.
 BEGIN;
 INSERT INTO tipos_equipo (nombre)
 SELECT v.nombre FROM (VALUES ('Monitor'), ('CPU')) AS v(nombre)
@@ -19,8 +22,8 @@ WITH propuestas(equipo, descripcion, es_otro, orden) AS (VALUES
  ('Internet','Conexión intermitente',false,3), ('Internet','No se conecta al Wi-Fi',false,4),
  ('Internet','Otro problema',true,99)
 )
-INSERT INTO tipos_falla (tipo_equipo_id, descripcion, es_otro, orden)
-SELECT t.id, p.descripcion, p.es_otro, p.orden FROM propuestas p
+INSERT INTO tipos_falla (tipo_equipo_id, descripcion, es_otro, orden, activo)
+SELECT t.id, p.descripcion, p.es_otro, p.orden, false FROM propuestas p
 JOIN tipos_equipo t ON lower(t.nombre)=lower(p.equipo)
 WHERE NOT EXISTS (SELECT 1 FROM tipos_falla f WHERE f.tipo_equipo_id=t.id AND lower(f.descripcion)=lower(p.descripcion));
 COMMIT;

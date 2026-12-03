@@ -214,7 +214,7 @@ def salud_db():
 # ------------------------------------------------------------------
 # Página del docente (sin login)
 # ------------------------------------------------------------------
-ORDEN_EQUIPOS = ["Monitor", "CPU", "Impresora", "Proyector", "Internet"]
+ORDEN_EQUIPOS = ["PC", "Monitor", "CPU", "Impresora", "Proyector", "Internet"]
 EQUIPOS_DOCENTES = {nombre.lower(): nombre for nombre in ORDEN_EQUIPOS}
 
 
@@ -232,6 +232,12 @@ def _catalogo_tipos(cur):
         nombre = EQUIPOS_DOCENTES[f["tipo"].strip().lower()]
         t = tipos.setdefault(f["tipo_id"], {"id": f["tipo_id"], "nombre": nombre, "fallas": []})
         t["fallas"].append({"id": f["id"], "descripcion": f["descripcion"], "es_otro": f["es_otro"]})
+    # Durante la transición conserva PC hasta que ambas categorías estén disponibles.
+    nombres = {tipo["nombre"] for tipo in tipos.values()}
+    if {"Monitor", "CPU"}.issubset(nombres):
+        tipos = {ident: tipo for ident, tipo in tipos.items() if tipo["nombre"] != "PC"}
+    elif "PC" in nombres:
+        tipos = {ident: tipo for ident, tipo in tipos.items() if tipo["nombre"] not in {"Monitor", "CPU"}}
     # Evita ofrecer dos opciones equivalentes cuando ya existe la opción histórica.
     equivalentes = {"Impresora": ("No imprime / error de impresión", "No imprime"),
                     "Proyector": ("No se ve la imagen", "No proyecta imagen")}
