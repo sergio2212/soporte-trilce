@@ -481,6 +481,7 @@
   #t-tickets .plazo-cel { white-space:normal; overflow-wrap:anywhere; word-break:normal; }
   @media (min-width:901px) { #t-tickets td:last-child { min-width:95px; } }
   @media (max-width:768px) { tbody tr { grid-template-columns:repeat(2,minmax(0,1fr)); } #t-usuarios td { min-width:0; overflow-wrap:anywhere; word-break:break-word; } #t-tickets tr { padding:12px; gap:6px 10px; } thead { left:0; top:0; } thead tr { display:block; width:1px; max-width:1px; height:1px; overflow:hidden; } }
+html[data-theme="dark"] { color-scheme:dark; } html[data-theme="light"] { color-scheme:light; }
 </style>
 <style id="soporte-minimalista">
   :root {
@@ -889,12 +890,12 @@
 :root[data-tema="oscuro"] #vista-login #form-login.panel { box-shadow:0 18px 48px rgba(0,0,0,.24); }
 @media(max-width:900px){ #menu { min-height:100dvh; } }
 </style>
-</head>
+<link rel="stylesheet" href="/web/encabezado-compartido.css"><style>#encabezado-compartido { --surface:var(--card); --ink:var(--text); --muted:var(--muted); --line:var(--line); } #encabezado-compartido .marca { max-width:none; } #encabezado-compartido .marca-icono { display:none; } #encabezado-compartido .marca-texto { display:none; } #encabezado-compartido .tema-toggle { color:var(--ink-strong); } #encabezado-compartido .cuenta-panel { background:var(--card); color:var(--text); } .topbar { overflow:visible; }</style></head>
 <body>
 <div id="fondo-red" aria-hidden="true"></div>
 
 <!-- ===================== LOGIN ===================== -->
-<section id="vista-login" class="oculto">
+<section id="vista-login">
   <div class="login-caja">
     <div class="marca">
       <div class="marca-icono logo-institucional" aria-hidden="true"><span class="logo-t">T</span></div>
@@ -945,9 +946,8 @@
       <button id="abrir-menu" type="button" aria-label="Abrir menú"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="migas">Trilce TI / <b id="miga">Panel principal</b></div>
       <div class="espacio"></div>
-      <button id="tema" type="button" aria-label="Cambiar a modo oscuro" title="Modo oscuro">🌙</button>
-      <div class="usuario" hidden><b id="u-nombre"></b><span id="u-detalle"></span></div>
-      <div class="perfil"><button class="perfil-boton" id="perfil-boton" type="button" aria-label="Abrir menú de usuario" aria-haspopup="true" aria-expanded="false"><span class="perfil-avatar" id="perfil-avatar"></span><span aria-hidden="true">▾</span></button><div class="perfil-menu" id="perfil-menu" hidden><strong id="perfil-nombre"></strong><p id="perfil-correo"></p><button id="salir" class="btn chico" type="button">Cerrar sesión</button></div></div>
+      <div id="encabezado-compartido" class="cabecera-compartida"></div>
+      <script src="/web/encabezado-compartido.js"></script><script>renderEncabezadoTrilce(document.getElementById("encabezado-compartido"),"Soporte técnico");</script>
     </header>
 
     <main>
@@ -1153,9 +1153,10 @@
   </form>
 </dialog>
 
-<dialog id="dlg-salir" aria-labelledby="titulo-salir" aria-describedby="mensaje-salir"><div class="dlg-int"><div class="dlg-cab"><h2 id="titulo-salir">¿Cerrar sesión?</h2></div><p id="mensaje-salir">¿Estás seguro de que deseas cerrar tu sesión?</p><div class="dlg-pie"><button class="btn" type="button" id="cancelar-salir">Cancelar</button><button class="btn primario" type="button" id="confirmar-salir">Cerrar sesión</button></div></div></dialog>
+
 <div id="tip" class="oculto" role="tooltip"></div>
 <div id="aviso-toast" class="oculto" role="status" aria-live="polite"></div>
+
 
 <script>
 // ============================================================
@@ -1192,15 +1193,15 @@ const VISTAS = {
 // ---------- modo oscuro: botón luna / sol junto al perfil ----------
 function aplicarTema(oscuro, guardar) {
   if (oscuro) document.documentElement.setAttribute("data-tema", "oscuro"); else document.documentElement.removeAttribute("data-tema");
-  const b = $("tema");
-  b.textContent = oscuro ? "☀️" : "🌙";
+  const b = $("tema-toggle");
+  b.innerHTML = '<svg class="tema-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><svg class="tema-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42 1.42"/></svg>';
   b.setAttribute("aria-label", oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
   b.title = oscuro ? "Modo claro" : "Modo oscuro";
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = oscuro ? "#17120f" : "#c4510e";
   if (guardar) { try { localStorage.setItem("soporte_tema", oscuro ? "oscuro" : "claro"); } catch (_) {} if (typeof pintarVista === "function") pintarVista(); }
 }
 aplicarTema(document.documentElement.getAttribute("data-tema") === "oscuro", false);
-$("tema").addEventListener("click", () => aplicarTema(document.documentElement.getAttribute("data-tema") !== "oscuro", true));
+$("tema-toggle").addEventListener("click", () => aplicarTema(document.documentElement.getAttribute("data-tema") !== "oscuro", true));
 document.querySelectorAll(".nom-pagina").forEach((n) => { n.textContent = ADMIN ? "Administrador" : "Soporte técnico"; });
 $("login-titulo").textContent = ADMIN ? "Ingresa como administrador" : "Ingresa a la mesa de ayuda";
 $("login-sub").textContent = ADMIN ? "Aquí observas el servicio, creas usuarios y envías mensajes a Soporte." : "Usa la cuenta que te dio el administrador.";
@@ -1356,12 +1357,13 @@ function conGlobo(nodo, texto) {
 
 // ---------- login ----------
 function mostrarPantalla(nombre) {
-  aplicarTema(nombre === "app" && localStorage.getItem("soporte_tema") === "oscuro", false);
   $("vista-login").classList.toggle("oculto", nombre !== "login");
   $("app").classList.toggle("oculto", nombre !== "app");
+  if (window.cabeceraTrilce) { if (nombre === "login") { window.cabeceraTrilce.ocultar(); document.documentElement.dataset.theme="light"; } else { const oscuro=localStorage.getItem("soporte_tema")==="oscuro"||localStorage.getItem("tema_visual")==="dark"; document.documentElement.dataset.theme=oscuro?"dark":"light"; } }
 }
 
 function cerrarSesion(mensaje) {
+  window.cabeceraTrilce?.ocultar();
   sessionStorage.removeItem("trilce_perfil_correo_" + PAGINA);
   guardarToken(null);
   clearTimeout(temporizador);
@@ -1401,36 +1403,24 @@ $("form-login").addEventListener("submit", async (e) => {
     $("login-espera").classList.add("oculto");
   }
 });
-const perfilBoton = $("perfil-boton"), perfilMenu = $("perfil-menu"), dlgSalir = $("dlg-salir");
-function cerrarMenuPerfil() { perfilMenu.hidden = true; perfilBoton.setAttribute("aria-expanded", "false"); }
-perfilBoton.addEventListener("click", () => { perfilMenu.hidden = !perfilMenu.hidden; perfilBoton.setAttribute("aria-expanded", String(!perfilMenu.hidden)); });
-document.addEventListener("click", e => { if (!e.target.closest(".perfil")) cerrarMenuPerfil(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !perfilMenu.hidden) { cerrarMenuPerfil(); perfilBoton.focus(); } });
-$("salir").addEventListener("click", () => { cerrarMenuPerfil(); dlgSalir.showModal(); });
-$("cancelar-salir").addEventListener("click", () => dlgSalir.close());
-$("confirmar-salir").addEventListener("click", () => { dlgSalir.close(); cerrarSesion(""); });
+
 
 function entrarAlPanel(usuario) {
   S.usuario = usuario;
-  $("perfil-nombre").textContent = usuario.nombre || "";
-  $("perfil-correo").textContent = usuario.correo || sessionStorage.getItem("trilce_perfil_correo_" + PAGINA) || "";
-  $("perfil-avatar").textContent = (usuario.nombre || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
   const admin = ADMIN || !usuario.sede_id;   // ve todas las sedes
-  $("u-nombre").textContent = usuario.nombre;
-  $("u-detalle").innerHTML = "";
-  $("u-detalle").append((usuario.sede || "Todas las sedes") + " · ", Object.assign(el("span", "rol"), { textContent: ETQ_ROL[usuario.rol] || usuario.rol }));
+  window.cabeceraTrilce?.setCuenta(usuario, sessionStorage.getItem("trilce_perfil_correo_" + PAGINA));
   document.querySelectorAll(".sede-admin").forEach((n) => n.classList.toggle("oculto", !admin));
-  $("f-sede").parentElement.classList.toggle("oculto", false);
-  $("f-sede").classList.toggle("oculto", !admin);
-  $("herr-tickets").classList.toggle("dos-col", !admin);
+  $("f-sede")?.parentElement.classList.toggle("oculto", false);
+  $("f-sede")?.classList.toggle("oculto", !admin);
+  $("herr-tickets")?.classList.toggle("dos-col", !admin);
   mostrarPantalla("app");
   api("/catalogo").then((r) => r.json()).then((c) => { S.catalogo = c; llenarCatalogos(); }).catch(() => {});
-  $("nuevo-activo").classList.toggle("oculto", !ADMIN);
-  $("th-acc-activo").textContent = ADMIN ? "Acciones" : "";
-  $("sub-tickets").textContent = ADMIN ? "Solo observas: envía un mensaje a Soporte desde cada ticket." : "Atiende los tickets, marca «En camino» y luego «Resuelto».";
-  $("sub-activos").textContent = "Inventario de equipos: solo el administrador lo ve y lo modifica.";
-  $("sub-mensajes").textContent = ADMIN ? "Mensajes que enviaste a Soporte." : "Observaciones del administrador sobre tickets y encuestas.";
-  $("sub-config").textContent = ADMIN ? "Tu cuenta y la creación de usuarios." : "Tu cuenta.";
+  $("nuevo-activo")?.classList.toggle("oculto", !ADMIN);
+  if($("th-acc-activo")) $("th-acc-activo").textContent = ADMIN ? "Acciones" : "";
+  if($("sub-tickets")) $("sub-tickets").textContent = ADMIN ? "Solo observas: envía un mensaje a Soporte desde cada ticket." : "Atiende los tickets, marca «En camino» y luego «Resuelto».";
+  if($("sub-activos")) $("sub-activos").textContent = "Inventario de equipos: solo el administrador lo ve y lo modifica.";
+  if($("sub-mensajes")) $("sub-mensajes").textContent = ADMIN ? "Mensajes que enviaste a Soporte." : "Observaciones del administrador sobre tickets y encuestas.";
+  if($("sub-config")) $("sub-config").textContent = ADMIN ? "Tu cuenta y la creación de usuarios." : "Tu cuenta.";
   irA(vistaDesdeHash() || INICIO);
   clearTimeout(temporizador); temporizador = null;
   ejecutarRefresco();
@@ -2324,6 +2314,7 @@ setInterval(() => {
 }, 1000);
 
 // ---------- arranque ----------
+window.cabeceraTrilce=iniciarEncabezadoTrilce(()=>cerrarSesion(""));document.addEventListener("trilce:solicitar-cierre",()=>window.cabeceraTrilce.confirmarCierre());
 (async function iniciar() {
   if (!leerToken()) return mostrarPantalla("login");
   try {
