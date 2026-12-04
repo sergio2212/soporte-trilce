@@ -71,12 +71,4 @@ F72-PARCIAL,Alta,Duplicados y activación sin SLA,Respuesta 409 y creación de f
 F72-FINAL,Alta,Validación integral de catálogo,Estado y orden de tipos persistidos,main.py; migrations/004_fase72_catalogo.sql,CRUD; permisos; SLA; QR; inventario; tickets; historial; 6 resoluciones y 2 temas,PASS,BD aislada y Brave local,Verificado localmente
 F73-FINAL,Alta,Prioridad y SLA configurables,Matriz 4x2 y snapshot histórico,main.py; migrations/005_fase73_sla.sql; web/admin/index.html,8 combinaciones; permisos; inválidos; snapshot; transición; QR; inventario; 6 resoluciones y 2 temas,PASS,PostgreSQL aislado y Brave local,Verificado localmente; alta pendiente de valores aprobados
 F74-FINAL,Alta,Gestión técnica y bitácora,Componentes; diagnóstico; evidencia y eventos transaccionales,main.py; migrations/006_fase74_gestion_tecnica.sql; web/admin/index.html; web/soporte/index.html,CRUD; permisos; evidencia; rollback; OTP; QR; inventario; históricos; 6 resoluciones y 2 temas,PASS,PostgreSQL aislado y Brave local,Verificado localmente
-F75-UI
-Alta
-Desbordamientos en configuración y tablas extensas a resoluciones intermedias
-Grid con columnas minmax(0,1fr), anchos de tabla adaptables y texto refluible
-main.py; web/admin/index.html; web/soporte/index.html
-API aislada; filtros/paginación/orden/teclado/detalle/CSV; Brave 6 resoluciones x 2 temas; consola/overflow/accesibilidad/carga/contraste
-PASS
-trilce_f75_validacion; Brave local en puerto 8004; contraste WCAG AA en tokens base
-Verificado localmente
+F75-UI,Alta,Desbordamientos en configuración y tablas extensas a resoluciones intermedias,Grid con columnas minmax(0,1fr), anchos de tabla adaptables y texto refluible,main.py; web/admin/index.html; web/soporte/index.html,API aislada; filtros/paginación/orden/teclado/detalle/CSV; Brave 6 resoluciones x 2 temas; consola/overflow/accesibilidad/carga/contraste,PASS,trilce_f75_validacion; Brave local en puerto 8004; contraste WCAG AA en tokens base,Verificado localmente
