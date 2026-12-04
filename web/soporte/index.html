@@ -2541,6 +2541,11 @@ window.cabeceraTrilce=iniciarEncabezadoTrilce(()=>cerrarSesion(""));document.add
 #tema:focus-visible,.perfil-boton:focus-visible { outline:3px solid #FF4D00; outline-offset:2px; }
 @media(min-width:901px) { #menu { position:fixed; top:0; left:0; width:252px; z-index:10; } #contenido { grid-column:2; grid-row:1; } }
 @media(max-width:900px) { #menu { position:fixed; top:0; bottom:auto; } }
+/* Hover literal de administración para controles del encabezado */
+#encabezado-compartido .tema-toggle, #encabezado-compartido summary { transition:background-color .3s, box-shadow .25s, border-color .3s, color .3s; }
+#encabezado-compartido .tema-toggle:hover, #encabezado-compartido summary:hover { background:var(--hover); box-shadow:0 3px 12px rgba(0,0,0,.14); }
+html[data-tema="oscuro"] #encabezado-compartido .tema-toggle:hover, html[data-tema="oscuro"] #encabezado-compartido summary:hover { background:rgba(255,255,255,.08); box-shadow:0 3px 12px rgba(0,0,0,.14); }
+#encabezado-compartido .tema-toggle:not(:hover), #encabezado-compartido summary:not(:hover) { box-shadow:none; }
 </style>
 </body>
 </html>
