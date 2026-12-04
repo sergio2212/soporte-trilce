@@ -661,3 +661,10 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - Verificados CRUD, duplicados, permisos, sede, archivo válido, firma falsa y tamaño; persistencia de evidencia tras reiniciar; rollback inducido y ausencia de actualización parcial; OTP, QR, inventario, seguimiento e histórico. Prioridad y SLA de 35 tickets anteriores permanecieron iguales.
 - Brave: administración y soporte en 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; sin overflow horizontal ni errores JS. Se verificó alta de componente y resolución con PDF y borrador durante polling.
 - Prioridad alta sigue sin valores aprobados. No se migró producción ni hubo push o despliegue.
+
+[FASE 7.5 - USABILIDAD DE SOPORTE Y ADMINISTRACIÓN]
+- Rama codex/fase-7-5-usabilidad desde F7.4 (48e7241); cambios locales en paginación eficiente de incidencias, activos, usuarios, catálogo, encuestas y ranking; filtros, búsquedas, orden y exportación completa conservados.
+- Filtros y paginación verificados en UI; orden de activos, navegación por teclado, detalle de tickets fuera de las primeras 200 filas, CSV completo de encuestas y flujo paginado de incidencias atendido/resuelto cubiertos por harness. API paginada y permisos ya verificados en trilce_f75_validacion.
+- Brave: soporte y administración en 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; 24 combinaciones, vistas de tickets/activos/catálogo/configuración/encuestas/docentes, sin overflow horizontal, controles truncados ni errores de consola.
+- Se corrigieron expansión de columnas, tabla de usuarios y ancho intrínseco de tablas. Se verificaron nombres accesibles de controles, teclado Enter en paginador, indicadores aria-busy/spinner y ratios de contraste de texto/base y texto/tarjeta >=4.5.
+- `py_compile main.py` y `git diff --check` aprobados. No requiere migración. Portales locales disponibles en puerto 8004. Sin push, despliegue ni cambios en producción.

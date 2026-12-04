@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <meta name="theme-color" content="#c4510e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23c4510e%27/%3E%3Ctext x=%2732%27 y=%2747%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2745%27 font-weight=%27700%27 fill=%27white%27%3ET%3C/text%3E%3C/svg%3E">
 <title>Soporte técnico · Trilce</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -230,6 +231,13 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
   .prio-lista li:first-child { border-top: 0; }
   .prio-lista b { display: block; font-size: .92rem; color: var(--ink-strong); font-weight: 600; }
   .prio-lista small { color: var(--muted); }
+  .filtros-toggle summary { cursor:pointer; font-weight:600; color:var(--ink-strong); padding:8px 0; }
+  .filtros-toggle[open] summary { margin-bottom:8px; }
+  [aria-busy="true"]::before { content:""; display:inline-block; width:14px; height:14px; margin-right:8px; border:2px solid var(--line); border-top-color:var(--brand); border-radius:50%; animation:girar-carga .8s linear infinite; vertical-align:middle; }
+  @keyframes girar-carga { to { transform:rotate(360deg); } }
+  .paginacion { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+  .paginacion button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+  .paginacion span { color:var(--muted); }
   .tabla-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 640px; }
   th { text-align: left; font-family: var(--f-mono); font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 8px 12px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
@@ -397,6 +405,11 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
 
   /* ---------- Tablet y celular ---------- */
   @media (max-width: 1100px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 769px) and (max-width: 1200px) {
+  #v-activos table, #v-encuestas table, #v-docentes table { min-width: 0; table-layout: fixed; }
+  #v-activos td, #v-encuestas td, #v-docentes td { overflow-wrap: anywhere; }
+  #v-encuestas td.td-comentario { min-width: 0; max-width: none; }
+}
   @media (max-width: 900px) {
     #vista-login { grid-template-columns: 1fr; min-height: 0; }
     .login-lado { padding: 26px 24px 32px; gap: 18px; }
@@ -463,6 +476,11 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
   /* ---------- Botón luna / sol junto al perfil ---------- */
   #tema { border: 1px solid var(--line-2); background: var(--card); border-radius: 50%; width: 42px; height: 42px; padding: 0; font-size: 1.15rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; transition: background-color .2s, border-color .2s, transform .2s; }
   #tema:hover { border-color: var(--ink-strong); background: var(--hover); transform: rotate(-12deg); }
+
+  #t-tickets .btn { white-space:nowrap; overflow-wrap:normal; word-break:normal; }
+  #t-tickets .plazo-cel { white-space:normal; overflow-wrap:anywhere; word-break:normal; }
+  @media (min-width:901px) { #t-tickets td:last-child { min-width:95px; } }
+  @media (max-width:768px) { tbody tr { grid-template-columns:repeat(2,minmax(0,1fr)); } #t-usuarios td { min-width:0; overflow-wrap:anywhere; word-break:break-word; } #t-tickets tr { padding:12px; gap:6px 10px; } thead { left:0; top:0; } thead tr { display:block; width:1px; max-width:1px; height:1px; overflow:hidden; } }
 </style>
 <style id="soporte-minimalista">
   :root {
@@ -881,11 +899,12 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
     <button class="nav-item" data-vista="panel" type="button"></button>
     <button class="nav-item" data-vista="tickets" type="button"></button>
     <button class="nav-item" data-vista="docentes" type="button"></button>
+    <button class="nav-item" data-vista="mensajes" type="button"></button>
+    <div class="nav-grupo">Gestión y análisis</div>
     <button class="nav-item" data-vista="sedes" type="button"></button>
     <button class="nav-item" data-vista="encuestas" type="button"></button>
     <button class="nav-item" data-vista="activos" type="button"></button>
     <button class="nav-item" data-vista="reportes" type="button"></button>
-    <button class="nav-item" data-vista="mensajes" type="button"></button>
     <div class="nav-grupo">Sistema</div>
     <button class="nav-item" data-vista="config" type="button"></button>
   </aside>
@@ -930,14 +949,15 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
       <section id="v-tickets" class="oculto">
         <div class="cabecera"><div><h1>Gestión de tickets</h1><p id="sub-tickets">Consulta, atiende y actualiza el estado de las incidencias.</p></div></div>
         <div class="caja">
-          <div class="herramientas" id="herr-tickets">
+          <details class="filtros-toggle"><summary>Buscar y filtrar incidencias</summary><div class="herramientas" id="herr-tickets">
             <input id="f-buscar" type="search" placeholder="Buscar por código, falla, aula o docente" aria-label="Buscar tickets">
             <select id="f-estado" aria-label="Estado"><option value="todos">Todos los estados</option><option value="nuevo">Pendiente</option><option value="en_atencion">En atención</option><option value="en_camino">En camino</option><option value="resuelto">Resuelto</option></select>
-            <select id="f-prio" aria-label="Urgencia"><option value="todas">Todas las urgencias</option><option value="critica">Crítica</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="f-prio" aria-label="Urgencia"><option value="todas">Todas las urgencias</option><option value="critica">Crítica</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="f-orden" aria-label="Orden de incidencias"><option value="prioridad">Prioridad y plazo</option><option value="recientes">Más recientes</option><option value="antiguos">Más antiguos</option></select>
             <select id="f-sede" aria-label="Sede"><option value="todas">Todas las sedes</option></select>
-          </div>
+          </div></details>
           <div class="tabla-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Sede y aula</th><th>Prioridad</th><th>Estado</th><th>Plazo</th><th></th></tr></thead><tbody id="t-tickets"></tbody></table></div>
-          <p id="pie-tickets" class="pie-tabla"></p>
+          <p id="pie-tickets" class="pie-tabla" role="status" aria-live="polite"></p><nav id="pag-tickets" class="paginacion" aria-label="Páginas de incidencias"></nav>
         </div>
       </section>
 
@@ -958,7 +978,7 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
           <div class="cabecera" style="margin-bottom:6px"><h2 style="margin:0">Docentes con más incidencias</h2>
             <select id="d-periodo" aria-label="Periodo" style="width:auto"><option value="0">Todo el historial</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select></div>
           <div class="tabla-wrap"><table><thead><tr><th>#</th><th>Docente</th><th>Incidencias</th><th>Abiertas</th><th>Equipo más reportado</th><th>Último reporte</th><th></th></tr></thead><tbody id="t-docentes-rank"></tbody></table></div>
-          <p id="pie-docentes" class="pie-tabla"></p>
+          <p id="pie-docentes" class="pie-tabla" role="status" aria-live="polite"></p><nav id="pag-docentes" class="paginacion" aria-label="Páginas de docentes"></nav>
         </div>
       </section>
 
@@ -979,7 +999,7 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
         <div class="caja">
           <h2>Respuestas y comentarios</h2>
           <div class="tabla-wrap"><table><thead><tr><th>Reporte</th><th>Docente</th><th>Sede</th><th>Técnico</th><th>Calificación</th><th>¿Se solucionó?</th><th>Comentario</th><th>Fecha</th><th></th></tr></thead><tbody id="t-encuestas"></tbody></table></div>
-          <p id="pie-encuestas" class="pie-tabla"></p>
+          <p id="pie-encuestas" class="pie-tabla" role="status" aria-live="polite"></p><nav id="pag-encuestas" class="paginacion" aria-label="Páginas de encuestas"></nav>
         </div>
       </section>
 
@@ -987,13 +1007,14 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
       <section id="v-activos" class="oculto">
         <div class="cabecera"><div><h1>Activos tecnológicos</h1><p id="sub-activos">Inventario de equipos de las sedes.</p></div><div class="acciones"><button id="nuevo-activo" class="btn primario" type="button">+ Nuevo activo</button></div></div>
         <div class="caja">
-          <div class="herramientas dos-col" id="herr-activos">
+          <details class="filtros-toggle"><summary>Buscar y filtrar activos</summary><div class="herramientas dos-col" id="herr-activos">
             <input id="a-buscar" type="search" placeholder="Buscar activo, código o ubicación" aria-label="Buscar activos">
             <select id="a-estado" aria-label="Estado"><option value="todos">Todos los estados</option><option value="operativo">Operativo</option><option value="en_mantenimiento">En mantenimiento</option><option value="en_revision">En revisión</option><option value="baja">De baja</option></select>
+            <select id="a-orden" aria-label="Orden de activos"><option value="nombre">Ubicación y nombre</option><option value="codigo">Código</option></select>
             <select id="a-sede" aria-label="Sede"><option value="todas">Todas las sedes</option></select>
-          </div>
+          </div></details>
           <div class="tabla-wrap"><table><thead><tr><th>Activo</th><th>Código</th><th>Sede y ubicación</th><th>Estado</th><th>Último mantenimiento</th><th id="th-acc-activo"></th></tr></thead><tbody id="t-activos"></tbody></table></div>
-          <p id="pie-activos" class="pie-tabla"></p>
+          <p id="pie-activos" class="pie-tabla" role="status" aria-live="polite"></p><nav id="pag-activos" class="paginacion" aria-label="Páginas de activos"></nav>
         </div>
       </section>
 
@@ -1033,7 +1054,7 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
         <div class="caja" style="margin-bottom:16px"><h2>Mi cuenta</h2><dl class="fichas" id="mi-cuenta"></dl></div>
         <div class="caja oculto" id="c-usuarios">
           <div class="cabecera" style="margin-bottom:6px"><h2 style="margin:0">Equipo de Soporte</h2><button id="nuevo-usuario" class="btn chico primario" type="button">+ Nuevo usuario</button></div>
-          <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Sede</th><th>Estado</th><th></th></tr></thead><tbody id="t-usuarios"></tbody></table></div>
+          <label class="campo" for="u-buscar">Buscar usuarios</label><input id="u-buscar" type="search" placeholder="Nombre, correo, rol o sede"><div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Sede</th><th>Estado</th><th></th></tr></thead><tbody id="t-usuarios"></tbody></table></div><p id="pie-usuarios" role="status" aria-live="polite"></p><nav id="pag-usuarios" class="paginacion" aria-label="Páginas de usuarios"></nav>
         </div>
       </section>
     </main>
@@ -1155,7 +1176,7 @@ $("login-sub").textContent = ADMIN ? "Aquí observas el servicio, creas usuarios
 document.querySelectorAll(".nav-item").forEach((b) => { if (!MENU.includes(b.dataset.vista)) b.remove(); });
 
 // ---------- estado de la aplicación ----------
-const S = { enc: null, docentes: null, activos: [], mensajes: [], usuario: null, tickets: [], ind: null, sedes: null, usuarios: null, catalogo: null };
+const S = { paginaTickets:[], paginaActivos:[], resumenActivos:{total:0,operativos:0}, enc: null, docentes: null, activos: [], mensajes: [], usuario: null, tickets: [], ind: null, sedes: null, usuarios: null, catalogo: null };
 let vista = "panel";
 let offsetReloj = 0;
 let idsVistos = null;
@@ -1165,6 +1186,15 @@ const notaBorrador = {};
 let activoEditando = null;
 let destinoMensaje = null;
 let sedesAbiertas = new Set();
+
+const tamanoPagina=matchMedia("(max-width: 700px)").matches?10:25;
+const pagTickets={pagina:1,total:0,tamano:tamanoPagina,seq:0}, pagActivos={pagina:1,total:0,tamano:tamanoPagina,seq:0}, pagUsuarios={pagina:1,total:0,tamano:tamanoPagina,seq:0}, pagEncuestas={pagina:1,total:0,tamano:tamanoPagina,seq:0}, pagDocentes={pagina:1,total:0,tamano:tamanoPagina,seq:0};
+document.querySelectorAll(".filtros-toggle").forEach(d=>{d.open=!matchMedia("(max-width: 700px)").matches;});
+const esperaPagina={};
+function programarPagina(tipo){clearTimeout(esperaPagina[tipo]);esperaPagina[tipo]=setTimeout(tipo==="tickets"?cargarTicketsPagina:cargarActivosPagina,250);}
+function pintarPaginador(id,pag,cargar){const nav=$(id);if(!nav)return;nav.replaceChildren();const max=Math.max(1,Math.ceil(pag.total/pag.tamano));const ant=el("button","btn chico","Anterior");ant.type="button";ant.disabled=pag.pagina<=1;ant.onclick=()=>{pag.pagina--;pag.foco="ant";cargar();};const sig=el("button","btn chico","Siguiente");sig.type="button";sig.disabled=pag.pagina>=max;sig.onclick=()=>{pag.pagina++;pag.foco="sig";cargar();};nav.append(ant,el("span",null,`Página ${pag.pagina} de ${max}`),sig);if(pag.foco){const objetivo=pag.foco==="sig"?(sig.disabled?ant:sig):(ant.disabled?sig:ant);pag.foco=null;if(!objetivo.disabled)objetivo.focus({preventScroll:true});}}
+async function cargarTicketsPagina(){if(!S.usuario)return;const seq=++pagTickets.seq;const p=new URLSearchParams({pagina:pagTickets.pagina,tamano:pagTickets.tamano,q:$("f-buscar").value,estado:$("f-estado").value,prioridad:$("f-prio").value,sede_nombre:$("f-sede").value==="todas"?"":$("f-sede").value,orden:$("f-orden").value});$("pie-tickets").textContent="Cargando incidencias…";$("pie-tickets").setAttribute("aria-busy","true");try{const r=await api("/soporte/tickets/paginados?"+p);if(!r.ok)throw new Error();const d=await r.json();if(seq!==pagTickets.seq)return;pagTickets.total=d.total;if(pagTickets.pagina>Math.max(1,Math.ceil(d.total/pagTickets.tamano))){pagTickets.pagina=Math.max(1,Math.ceil(d.total/pagTickets.tamano));return cargarTicketsPagina();}S.paginaTickets=d.tickets;$("pie-tickets").setAttribute("aria-busy","false");pintarTickets();if(ticketAbierto!==null && $("dlg-ticket").open && !$("diagnostico-res"))pintarDialogoTicket();}catch(e){if(seq===pagTickets.seq){$("pie-tickets").setAttribute("aria-busy","false");$("pie-tickets").textContent="No se pudieron cargar las incidencias. Intenta nuevamente.";}}}
+async function cargarActivosPagina(){if(!S.usuario||!ADMIN)return;const seq=++pagActivos.seq;const p=new URLSearchParams({pagina:pagActivos.pagina,tamano:pagActivos.tamano,q:$("a-buscar").value,estado:$("a-estado").value,sede_nombre:$("a-sede").value==="todas"?"":$("a-sede").value,orden:$("a-orden").value});$("pie-activos").textContent="Cargando activos…";$("pie-activos").setAttribute("aria-busy","true");try{const r=await api("/soporte/activos/paginados?"+p);if(!r.ok)throw new Error();const d=await r.json();if(seq!==pagActivos.seq)return;pagActivos.total=d.total;if(pagActivos.pagina>Math.max(1,Math.ceil(d.total/pagActivos.tamano))){pagActivos.pagina=Math.max(1,Math.ceil(d.total/pagActivos.tamano));return cargarActivosPagina();}S.paginaActivos=d.activos;$("pie-activos").setAttribute("aria-busy","false");pintarActivos();}catch(e){if(seq===pagActivos.seq){$("pie-activos").setAttribute("aria-busy","false");$("pie-activos").textContent="No se pudieron cargar los activos. Intenta nuevamente.";}}}
 
 class SesionVencida extends Error {}
 
@@ -1381,6 +1411,8 @@ function irA(v) {
   $("miga").textContent = VISTAS[v].titulo;
   try { history.replaceState(null, "", "#/" + v); } catch (_) {}
   window.scrollTo({ top: 0 });
+  if (v === "tickets") cargarTicketsPagina();
+  if (v === "activos" && ADMIN) cargarActivosPagina();
   if (v === "sedes") cargarSedes();
   if (v === "docentes") cargarDocentes();
   if (v === "encuestas") cargarEncuestas();
@@ -1393,18 +1425,20 @@ window.addEventListener("hashchange", () => { const v = vistaDesdeHash(); if (v 
 // ---------- carga de datos ----------
 async function refrescar() {
   try {
-    const [rt, ri, ra, rm] = await Promise.all([api("/soporte/tickets?estado=todos"), api("/soporte/indicadores"), ADMIN ? api("/soporte/activos") : Promise.resolve({ ok: false }), api("/soporte/mensajes")]);
+    const [rt, ri, ra, rm] = await Promise.all([api("/soporte/tickets?estado=todos"), api("/soporte/indicadores"), ADMIN ? api("/soporte/activos/resumen") : Promise.resolve({ ok: false }), api("/soporte/mensajes")]);
     if (!rt.ok) throw new Error("tickets " + rt.status);
     const dt = await rt.json();
     offsetReloj = Date.parse(dt.ahora) - Date.now();
     detectarNuevos(dt.tickets);
     S.tickets = dt.tickets;
     if (ri.ok) S.ind = await ri.json();
-    if (ra.ok) S.activos = (await ra.json()).activos;
+    if (ra.ok) S.resumenActivos = await ra.json();
     if (rm.ok) S.mensajes = (await rm.json()).mensajes;
     $("panel-error").classList.add("oculto");
     $("actualizado").textContent = "Actualizado " + new Date().toLocaleTimeString("es-PE", { timeStyle: "short" });
     pintarVista();
+    if (vista === "tickets") cargarTicketsPagina();
+    if (vista === "activos" && ADMIN) cargarActivosPagina();
     if (vista === "sedes") cargarSedes();
     if (vista === "docentes") cargarDocentes();
     if (vista === "encuestas" || (vista === "panel" && ADMIN)) cargarEncuestas();
@@ -1456,7 +1490,7 @@ function pintarPanel() {
   kpi("k-proc", T.filter((t) => ESTADOS_EN_PROCESO.includes(t.estado)).length);
   if (S.enc) { kpi("k-sat", S.enc.promedio != null ? S.enc.promedio.toFixed(1) + " / 5" : "–"); $("k-sat-nota").textContent = S.enc.total ? S.enc.total + (S.enc.total === 1 ? " encuesta" : " encuestas") + " · " + S.enc.satisfechos_pct + " % satisfechos" : "Sin encuestas todavía"; }
 
-  kpi("k-act", S.activos.length);
+  kpi("k-act", S.resumenActivos.total);
   if (S.ind) { kpi("k-mttr", S.ind.mttr_min != null ? fmtMin(S.ind.mttr_min) : "–"); kpi("k-tarde", S.ind.atendidos_tarde != null ? S.ind.atendidos_tarde : "–"); }
   pintarMeses();
 
@@ -1542,11 +1576,11 @@ function ticketsFiltrados() {
 }
 
 function pintarTickets() {
-  const lista = ticketsFiltrados();
+  const lista = S.paginaTickets;
   const cuerpo = $("t-tickets");
   cuerpo.replaceChildren();
   if (!lista.length) { const tr = el("tr"); const td = el("td", "vacio", S.tickets.length ? "Ningún ticket coincide con los filtros." : "Aún no hay tickets. Cuando un docente reporte un problema aparecerá aquí."); td.colSpan = 7; tr.append(td); cuerpo.append(tr); }
-  for (const t of lista.slice(0, 100)) {
+  for (const t of lista) {
     const tr = el("tr", "clic");
     const desc = el("td"); desc.append(t.falla, el("span", "sub", t.equipo + (t.docente ? " · " + t.docente : "")));
     const lugar = el("td"); lugar.append(t.sede, el("span", "sub", donde(t)));
@@ -1564,12 +1598,16 @@ function pintarTickets() {
     tr.addEventListener("click", () => abrirTicket(t.id));
     cuerpo.append(tr);
   }
-  $("pie-tickets").textContent = lista.length > 100 ? "Mostrando 100 de " + lista.length + " tickets. Usa los filtros para acotar." : lista.length + (lista.length === 1 ? " ticket" : " tickets");
+  $("pie-tickets").textContent = pagTickets.total + (pagTickets.total === 1 ? " incidencia" : " incidencias");
+  pintarPaginador("pag-tickets",pagTickets,cargarTicketsPagina);
 }
-["f-buscar", "f-estado", "f-prio", "f-sede"].forEach((id) => $(id).addEventListener("input", pintarTickets));
+["f-buscar", "f-estado", "f-prio", "f-sede", "f-orden"].forEach((id) => $(id).addEventListener("input", () => { pagTickets.pagina=1; programarPagina("tickets"); }));
 
 // ---------- ventana de gestión ----------
-function abrirTicket(id) {
+async function abrirTicket(id) {
+  if (!S.paginaTickets.some(x=>x.id===id) && !S.tickets.some(x=>x.id===id)) {
+    try { const r=await api("/soporte/tickets/"+id);if(!r.ok)throw new Error(); S.detalleTicket=await r.json(); } catch(e){toast("No se pudo abrir la incidencia.");return;}
+  }
   ticketAbierto = id;
   pintarDialogoTicket();
   if (!$("dlg-ticket").open) $("dlg-ticket").showModal();
@@ -1577,7 +1615,7 @@ function abrirTicket(id) {
 $("dlg-ticket").addEventListener("close", () => { ticketAbierto = null; });
 
 function pintarDialogoTicket() {
-  const t = S.tickets.find((x) => x.id === ticketAbierto);
+  const t = S.paginaTickets.find((x) => x.id === ticketAbierto) || S.tickets.find((x) => x.id === ticketAbierto) || (S.detalleTicket && S.detalleTicket.id===ticketAbierto ? S.detalleTicket : null);
   const cont = $("dt-cuerpo");
   if (!t) { cont.replaceChildren(el("p", "vacio", "Este ticket ya no está disponible.")); return; }
   const frag = document.createDocumentFragment();
@@ -1768,19 +1806,11 @@ function pintarMensajes() {
 // ACTIVOS TECNOLÓGICOS
 // ============================================================
 function pintarActivos() {
-  const q = $("a-buscar").value.trim().toLowerCase();
-  const est = $("a-estado").value, sd = $("a-sede").value;
-  $("herr-activos").classList.toggle("dos-col", !!S.usuario.sede_id);
+  const lista=S.paginaActivos;
   $("a-sede").classList.toggle("oculto", !!S.usuario.sede_id);
-  const lista = S.activos.filter((a) => {
-    if (est !== "todos" && a.estado !== est) return false;
-    if (sd !== "todas" && a.sede !== sd) return false;
-    if (q && ![a.nombre, a.codigo, a.ambiente, a.sede, a.tipo].join(" ").toLowerCase().includes(q)) return false;
-    return true;
-  });
   const cuerpo = $("t-activos"); cuerpo.replaceChildren();
-  if (!lista.length) { const tr = el("tr"); const td = el("td", "vacio", S.activos.length ? "Ningún activo coincide con los filtros." : "Aún no hay activos registrados."); td.colSpan = 6; tr.append(td); cuerpo.append(tr); }
-  for (const a of lista.slice(0, 300)) {
+  if (!lista.length) { const tr = el("tr"); const td = el("td", "vacio", S.resumenActivos.total ? "Ningún activo coincide con los filtros." : "Aún no hay activos registrados."); td.colSpan = 6; tr.append(td); cuerpo.append(tr); }
+  for (const a of lista) {
     const tr = el("tr");
     const n = el("td"); n.append(a.nombre, el("span", "sub", a.tipo));
     const u = el("td"); u.append(a.sede, el("span", "sub", fmtAula(a.ambiente) + (a.piso ? " · Piso " + a.piso : "")));
@@ -1790,9 +1820,10 @@ function pintarActivos() {
     tr.append(n, el("td", "cod", a.codigo || "—"), u, e, el("td", null, fmtDia(a.ultimo_mantenimiento)), acc);
     cuerpo.append(tr);
   }
-  $("pie-activos").textContent = lista.length > 300 ? "Mostrando 300 de " + lista.length + " activos. Usa los filtros." : lista.length + (lista.length === 1 ? " activo" : " activos");
+  $("pie-activos").textContent = pagActivos.total + (pagActivos.total === 1 ? " activo" : " activos");
+  pintarPaginador("pag-activos",pagActivos,cargarActivosPagina);
 }
-["a-buscar", "a-estado", "a-sede"].forEach((id) => $(id).addEventListener("input", pintarActivos));
+["a-buscar", "a-estado", "a-sede", "a-orden"].forEach((id) => $(id).addEventListener("input", () => { pagActivos.pagina=1; programarPagina("activos"); }));
 document.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 $("nuevo-activo").addEventListener("click", () => { $("form-activo").reset(); $("da-error").classList.add("oculto"); $("dlg-activo").showModal(); });
 $("form-activo").addEventListener("submit", async (e) => {
@@ -1838,14 +1869,15 @@ const CARITAS = ["😡", "🙁", "😐", "🙂", "🤩"];
 const ETQ_SAT = ["Muy insatisfecho", "Insatisfecho", "Regular", "Satisfecho", "Muy satisfecho"];
 const ETQ_RESOL = { si: "Sí, completamente", parcial: "Parcialmente", no: "No, aún tiene problemas" };
 async function cargarEncuestas() {
+  const seq=++pagEncuestas.seq; $("pie-encuestas").textContent="Cargando encuestas…"; $("pie-encuestas").setAttribute("aria-busy","true");
   try {
     const dias = Number($("e-periodo").value) || 0;
-    const r = await api("/soporte/encuestas?dias=" + dias);
-    if (r.ok) S.enc = await r.json();
-  } catch (e) { if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo."); }
+    const r = await api("/soporte/encuestas?"+new URLSearchParams({dias,pagina:pagEncuestas.pagina,tamano:pagEncuestas.tamano}));
+    if (!r.ok) throw new Error("No se pudieron cargar las encuestas"); const d=await r.json(); if(seq!==pagEncuestas.seq)return; if(pagEncuestas.pagina>Math.max(1,Math.ceil(d.total/pagEncuestas.tamano))){pagEncuestas.pagina=Math.max(1,Math.ceil(d.total/pagEncuestas.tamano));return cargarEncuestas();} $("pie-encuestas").setAttribute("aria-busy","false"); S.enc=d; pagEncuestas.total=S.enc.total;
+  } catch (e) { if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo."); if(seq===pagEncuestas.seq){ $("pie-encuestas").setAttribute("aria-busy","false"); $("pie-encuestas").textContent="No se pudieron cargar los datos. Intenta nuevamente."; } return; }
   pintarEncuestas();
 }
-$("e-periodo").addEventListener("change", cargarEncuestas);
+$("e-periodo").addEventListener("change", ()=>{pagEncuestas.pagina=1;cargarEncuestas();});
 function barraH(etiqueta, n, total, color) {
   const f = el("div", "fila-barrah");
   const riel = el("div"); riel.style.cssText = "height:12px;border-radius:999px;background:var(--line);overflow:hidden";
@@ -1914,12 +1946,13 @@ function pintarEncuestas() {
     tr.addEventListener("click", () => abrirTicket(x.ticket_id));
     cuerpo.append(tr);
   }
-  $("pie-encuestas").textContent = E.encuestas.length + (E.encuestas.length === 1 ? " respuesta" : " respuestas");
+  $("pie-encuestas").textContent = E.total + (E.total === 1 ? " respuesta" : " respuestas"); pintarPaginador("pag-encuestas",pagEncuestas,cargarEncuestas);
 }
-$("e-csv").addEventListener("click", () => {
-  const E = S.enc; if (!E || !E.encuestas.length) return;
+$("e-csv").addEventListener("click", async () => {
+  const E = S.enc; if (!E || !E.total) return;
+  const todas=[];try{for(let pagina=1;pagina<=Math.ceil(E.total/200);pagina++){const r=await api("/soporte/encuestas?"+new URLSearchParams({dias:Number($("e-periodo").value)||0,pagina,tamano:200}));if(!r.ok)throw new Error();todas.push(...(await r.json()).encuestas);}}catch(_){toast("No se pudieron descargar todas las respuestas.");return;}
   const filas = [["Reporte", "Docente", "Sede", "Técnico", "Calificación (1-5)", "Se solucionó", "Comentario", "Fecha"]]
-    .concat(E.encuestas.map((x) => [x.ticket_id, x.docente || "", x.sede, x.tecnico || "", x.satisfaccion, ETQ_RESOL[x.resolucion], x.comentario || "", fmtFecha(x.creado_en)]));
+    .concat(todas.map((x) => [x.ticket_id, x.docente || "", x.sede, x.tecnico || "", x.satisfaccion, ETQ_RESOL[x.resolucion], x.comentario || "", fmtFecha(x.creado_en)]));
   const csv = "\ufeff" + filas.map((f) => f.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -1931,14 +1964,15 @@ $("e-csv").addEventListener("click", () => {
 // DOCENTES
 // ============================================================
 async function cargarDocentes() {
+  const seq=++pagDocentes.seq; $("pie-docentes").textContent="Cargando docentes…"; $("pie-docentes").setAttribute("aria-busy","true");
   try {
     const dias = Number($("d-periodo").value) || 0;
-    const r = await api("/soporte/docentes?dias=" + dias);
-    if (r.ok) S.docentes = await r.json();
-  } catch (e) { if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo."); }
+    const r = await api("/soporte/docentes?"+new URLSearchParams({dias,pagina:pagDocentes.pagina,tamano:pagDocentes.tamano}));
+    if (!r.ok) throw new Error("No se pudieron cargar docentes"); const d=await r.json();if(seq!==pagDocentes.seq)return;if(pagDocentes.pagina>Math.max(1,Math.ceil(d.total_docentes/pagDocentes.tamano))){pagDocentes.pagina=Math.max(1,Math.ceil(d.total_docentes/pagDocentes.tamano));return cargarDocentes();}$("pie-docentes").setAttribute("aria-busy","false");S.docentes=d;pagDocentes.total=S.docentes.total_docentes;
+  } catch (e) { if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo."); if(seq===pagDocentes.seq){ $("pie-docentes").setAttribute("aria-busy","false"); $("pie-docentes").textContent="No se pudieron cargar los datos. Intenta nuevamente."; } return; }
   pintarDocentes();
 }
-$("d-periodo").addEventListener("change", cargarDocentes);
+$("d-periodo").addEventListener("change", ()=>{pagDocentes.pagina=1;cargarDocentes();});
 
 function haceCuanto(iso) {
   const ms = ahoraServidor() - Date.parse(iso);
@@ -1963,10 +1997,10 @@ function pintarDocentes() {
 
   const D = S.docentes; if (!D) return;
   kpi("kd-docentes", D.total_docentes); kpi("kd-incid", D.total_incidencias);
-  kpi("kd-reinc", D.docentes.filter((x) => Number(x.total) >= 3).length);
+  kpi("kd-reinc", D.reincidentes);
   $("kd-periodo").textContent = { 0: "Todo el historial", 7: "Últimos 7 días", 30: "Últimos 30 días" }[$("d-periodo").value] || "";
   const cuerpo = $("t-docentes-rank"); cuerpo.replaceChildren();
-  const max = D.docentes.length ? Number(D.docentes[0].total) : 1;
+  const max = D.maximo || 1;
   if (!D.docentes.length) { const tr = el("tr"); const td = el("td", "vacio", "Todavía no hay reportes de docentes en este periodo."); td.colSpan = 7; tr.append(td); cuerpo.append(tr); }
   D.docentes.forEach((x, n) => {
     const tr = el("tr", "clic");
@@ -1975,11 +2009,11 @@ function pintarDocentes() {
     const barra = el("span", "ranking-barra"); barra.style.width = Math.max(6, Math.round((Number(x.total) / max) * 90)) + "px"; tot.append(barra);
     const ab = el("td"); ab.append(Number(x.abiertos) ? chip("nuevo", x.abiertos + " abiertas") : el("span", "sub", "—"));
     const bt = el("td"); const b = el("button", "btn chico", "Ver reportes"); b.type = "button"; bt.append(b);
-    tr.append(el("td", null, String(n + 1)), dn, tot, ab, el("td", null, x.equipo_frecuente || "—"), el("td", null, fmtFecha(x.ultimo)), bt);
+    tr.append(el("td", null, String(n + 1 + (pagDocentes.pagina-1)*pagDocentes.tamano)), dn, tot, ab, el("td", null, x.equipo_frecuente || "—"), el("td", null, fmtFecha(x.ultimo)), bt);
     tr.addEventListener("click", () => abrirDocente(x));
     cuerpo.append(tr);
   });
-  $("pie-docentes").textContent = D.docentes.length + (D.docentes.length === 1 ? " docente" : " docentes");
+  $("pie-docentes").textContent = D.total_docentes + (D.total_docentes === 1 ? " docente" : " docentes"); pintarPaginador("pag-docentes",pagDocentes,cargarDocentes);
 }
 
 async function abrirDocente(x) {
@@ -2146,6 +2180,7 @@ function pintarConfig() {
   $("c-usuarios").classList.toggle("oculto", !ADMIN);
   if (!ADMIN || !S.usuarios) return;
   const cuerpo = $("t-usuarios"); cuerpo.replaceChildren();
+  if (!S.usuarios.length) { const tr=el("tr"); const td=el("td","vacio","No hay usuarios que coincidan con la búsqueda.");td.colSpan=6;tr.append(td);cuerpo.append(tr); }
   for (const x of S.usuarios) {
     const tr = el("tr");
     const est = el("td"); est.append(chip(x.activo ? "operativo" : "baja", x.activo ? "Activo" : "Desactivado"));
@@ -2157,12 +2192,15 @@ function pintarConfig() {
 }
 async function cargarUsuarios() {
   if (!S.usuario || !ADMIN) return pintarConfig();
+  const seq=++pagUsuarios.seq; $("pie-usuarios").textContent="Cargando usuarios…"; $("pie-usuarios").setAttribute("aria-busy","true");
   try {
-    const r = await api("/admin/usuarios");
-    if (r.ok) S.usuarios = (await r.json()).usuarios;
-  } catch (e) { if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo."); }
+    const r = await api("/admin/usuarios/paginados?"+new URLSearchParams({pagina:pagUsuarios.pagina,tamano:pagUsuarios.tamano,q:$("u-buscar").value}));
+    if (!r.ok) throw new Error("No se pudieron cargar usuarios.");
+    const d=await r.json(); if(seq!==pagUsuarios.seq)return; if(pagUsuarios.pagina>Math.max(1,Math.ceil(d.total/pagUsuarios.tamano))){pagUsuarios.pagina=Math.max(1,Math.ceil(d.total/pagUsuarios.tamano));return cargarUsuarios();} $("pie-usuarios").setAttribute("aria-busy","false"); S.usuarios=d.usuarios; pagUsuarios.total=d.total; pintarPaginador("pag-usuarios",pagUsuarios,cargarUsuarios); $("pie-usuarios").textContent=d.total+" usuarios";
+  } catch (e) { if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo."); if(seq!==pagUsuarios.seq)return; $("pie-usuarios").setAttribute("aria-busy","false"); $("pie-usuarios").textContent="No se pudieron cargar los usuarios. Intenta nuevamente."; }
   pintarConfig();
 }
+$("u-buscar").addEventListener("input",()=>{pagUsuarios.pagina=1;clearTimeout(esperaPagina.usuarios);esperaPagina.usuarios=setTimeout(cargarUsuarios,250);});
 async function cambiarUsuario(x, b) {
   b.disabled = true;
   try {
@@ -2194,17 +2232,17 @@ $("form-usuario").addEventListener("submit", async (e) => {
 // ---------- cuenta regresiva en vivo (cada segundo, sin recargar) ----------
 setInterval(() => {
   document.querySelectorAll("[data-plazo]").forEach((n) => {
-    const t = S.tickets.find((x) => String(x.id) === n.dataset.plazo);
+    const t = [...S.paginaTickets,...S.tickets].find((x) => String(x.id) === n.dataset.plazo);
     if (!t || t.estado !== "nuevo") return;
     const p = infoPlazo(t); n.textContent = p.corto; n.className = "plazo-" + p.clase;
   });
   document.querySelectorAll("[data-plazo-largo]").forEach((n) => {
-    const t = S.tickets.find((x) => String(x.id) === n.dataset.plazoLargo);
+    const t = [...S.paginaTickets,...S.tickets].find((x) => String(x.id) === n.dataset.plazoLargo);
     if (!t || t.estado !== "nuevo") return;
     const p = infoPlazo(t); n.textContent = p.texto; n.className = "plazo-" + p.clase;
   });
   document.querySelectorAll("[data-barra]").forEach((n) => {
-    const t = S.tickets.find((x) => String(x.id) === n.dataset.barra);
+    const t = [...S.paginaTickets,...S.tickets].find((x) => String(x.id) === n.dataset.barra);
     if (!t || t.estado !== "nuevo") return;
     const p = infoPlazo(t); n.className = "barra-plazo " + (p.clase === "ok" ? "" : p.clase); n.firstChild.style.width = porcentajePlazo(t) + "%";
   });

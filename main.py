@@ -361,11 +361,15 @@ def desactivar_componente(componente_id:int,cred:Optional[HTTPAuthorizationCrede
         return fila
 
 @app.get("/admin/catalogo/tipos")
-def admin_catalogo(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+def admin_catalogo(pagina:Optional[int]=None,tamano:int=10,q:str='',cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+    if pagina is not None and (pagina<1 or not 1<=tamano<=100): raise HTTPException(400,'Paginación no válida')
     with conexion() as conn, conn.cursor() as cur:
         exigir_admin(autenticar(cur, cred))
-        cur.execute("SELECT t.id,t.nombre,t.orden,t.activo,t.prioridad_base, COALESCE(json_agg(json_build_object('id',f.id,'descripcion',f.descripcion,'es_otro',f.es_otro,'orden',f.orden,'activo',f.activo) ORDER BY f.orden,f.id) FILTER (WHERE f.id IS NOT NULL),'[]') fallas FROM tipos_equipo t LEFT JOIN tipos_falla f ON f.tipo_equipo_id=t.id GROUP BY t.id ORDER BY t.orden,t.id")
-        return {"tipos": cur.fetchall()}
+        texto=q.strip()[:120].lower().replace('\\','\\\\').replace('%','\\%').replace('_','\\_'); params=['%'+texto+'%'];where=" WHERE lower(t.nombre) LIKE %s"
+        cur.execute('SELECT count(*)::int AS total FROM tipos_equipo t'+where,params);total=cur.fetchone()['total']
+        sql="SELECT t.id,t.nombre,t.orden,t.activo,t.prioridad_base, COALESCE(json_agg(json_build_object('id',f.id,'descripcion',f.descripcion,'es_otro',f.es_otro,'orden',f.orden,'activo',f.activo) ORDER BY f.orden,f.id) FILTER (WHERE f.id IS NOT NULL),'[]') fallas FROM tipos_equipo t LEFT JOIN tipos_falla f ON f.tipo_equipo_id=t.id"+where+" GROUP BY t.id ORDER BY t.orden,t.id"
+        if pagina is not None: sql+=' LIMIT %s OFFSET %s';params += [tamano,(pagina-1)*tamano]
+        cur.execute(sql,params);return {"tipos":cur.fetchall(),'total':total,'pagina':pagina or 1,'tamano':tamano}
 
 @app.post("/admin/catalogo/tipos", status_code=201)
 def crear_tipo_catalogo(datos: TipoCatalogo, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
@@ -1209,6 +1213,40 @@ def listar_tickets(
     return {"ahora": ahora, "tickets": tickets}
 
 
+@app.get("/soporte/tickets/paginados")
+def tickets_paginados(pagina:int=1, tamano:int=25, q:str="", estado:str="todos", prioridad:str="todas", sede_nombre:str="", orden:str="prioridad", cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    if pagina<1 or tamano<1 or tamano>100 or orden not in {'prioridad','recientes','antiguos'}: raise HTTPException(400,"Paginación u orden no válidos")
+    if estado not in {'todos','nuevo','en_atencion','en_camino','solucionando','resuelto'} or prioridad not in {'todas','critica','alta','media','baja'}: raise HTTPException(400,"Filtro no válido")
+    with conexion() as conn, conn.cursor() as cur:
+        usuario=autenticar(cur,cred); sede=filtro_sede(usuario); cond=['TRUE'];params=[]
+        if sede is not None: cond.append('t.sede_id=%s');params.append(sede)
+        elif sede_nombre: cond.append('s.nombre=%s');params.append(sede_nombre)
+        if estado!='todos': cond.append('t.estado=%s');params.append(estado)
+        if prioridad!='todas': cond.append('t.prioridad=%s');params.append(prioridad)
+        if q.strip():
+            texto=q.strip()[:120].lower(); texto=re.sub(r'^inc-0*','',texto);texto=texto.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
+            cond.append("lower(concat_ws(' ',t.id::text,'inc-'||lpad(t.id::text,4,'0'),f.descripcion,te.nombre,coalesce(t.aula_reportada,a.nombre),s.nombre,t.descripcion,u.nombre,d.nombre,d.apellido,d.correo)) LIKE %s")
+            params.append('%'+texto+'%')
+        donde=' WHERE '+' AND '.join(cond)
+        cur.execute('SELECT count(*)::int AS total FROM ('+SQL_TICKETS+donde+') pag',params);total=cur.fetchone()['total']
+        orden_sql={'prioridad':ORDEN_ACTIVOS+', t.id DESC','recientes':' ORDER BY t.creado_en DESC,t.id DESC','antiguos':' ORDER BY t.creado_en ASC,t.id ASC'}[orden]
+        cur.execute(SQL_TICKETS+donde+orden_sql+' LIMIT %s OFFSET %s',params+[tamano,(pagina-1)*tamano]);items=cur.fetchall()
+        if usuario['rol']!='admin':
+            for item in items: item.pop('atendido_tarde',None)
+        return {'tickets':items,'total':total,'pagina':pagina,'tamano':tamano}
+
+
+@app.get('/soporte/tickets/{ticket_id}')
+def detalle_ticket_interno(ticket_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn,conn.cursor() as cur:
+        usuario=autenticar(cur,cred); sede=filtro_sede(usuario);sql=SQL_TICKETS+' WHERE t.id=%s';params=[ticket_id]
+        if sede is not None: sql+=' AND t.sede_id=%s';params.append(sede)
+        cur.execute(sql,params);ticket=cur.fetchone()
+        if not ticket: raise HTTPException(404,'Ticket no encontrado')
+        if usuario['rol']!='admin': ticket.pop('atendido_tarde',None)
+        return ticket
+
+
 def obtener_ticket(cur, usuario, ticket_id: int, bloquear: bool = False):  # noqa: D401
     """Busca un ticket respetando la sede del usuario; 404 si no existe o no es suyo."""
     sede = filtro_sede(usuario)
@@ -1422,9 +1460,10 @@ def encuesta_responder(token: str, datos: EncuestaRespuesta):
 
 @app.get("/soporte/encuestas")
 def soporte_encuestas(
-    dias: int = 0, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)
+    dias: int = 0, pagina:int=1, tamano:int=200, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)
 ):
     """Resultados de las encuestas (dias=0: todo el historial). Lo ven Soporte y el administrador."""
+    if pagina<1 or not 1<=tamano<=200: raise HTTPException(400,"Paginación no válida")
     with conexion() as conn, conn.cursor() as cur:
         usuario = autenticar(cur, cred)
         sede = filtro_sede(usuario)
@@ -1479,9 +1518,9 @@ def soporte_encuestas(
             JOIN tipos_equipo te ON te.id = f.tipo_equipo_id
             LEFT JOIN docentes d ON d.id = e.docente_id
             LEFT JOIN usuarios tc ON tc.id = e.tecnico_campo_id
-            WHERE {donde} ORDER BY e.creado_en DESC LIMIT 200
+            WHERE {donde} ORDER BY e.creado_en DESC,e.id DESC LIMIT %s OFFSET %s
             """,
-            params,
+            params+[tamano,(pagina-1)*tamano],
         )
         lista = cur.fetchall()
     total = r["total"]
@@ -1589,19 +1628,23 @@ def marcar_mensaje_leido(mensaje_id: int, cred: Optional[HTTPAuthorizationCreden
 # ------------------------------------------------------------------
 @app.get("/soporte/docentes")
 def soporte_docentes(
-    dias: int = 0, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)
+    dias: int = 0, pagina:int=1, tamano:int=100, cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)
 ):
     """Ranking de docentes por cantidad de incidencias (dias=0: todo el historial)."""
+    if pagina<1 or not 1<=tamano<=100: raise HTTPException(400,"Paginación no válida")
     with conexion() as conn, conn.cursor() as cur:
         usuario = autenticar(cur, cred)
         sede = filtro_sede(usuario)
-        condiciones, params = ["t.docente_id IS NOT NULL"], []
+        condiciones, params = ["t.docente_id IS NOT NULL", "t.tipo_equipo_id IS NOT NULL"], []
         if sede is not None:
             condiciones.append("t.sede_id = %s")
             params.append(sede)
         if dias and dias > 0:
             condiciones.append("t.creado_en >= now() - make_interval(days => %s)")
             params.append(min(dias, 3650))
+        cur.execute("SELECT count(DISTINCT t.docente_id)::int AS docentes,count(*)::int AS incidencias FROM tickets t WHERE "+' AND '.join(condiciones),params)
+        totales=cur.fetchone()
+        cur.execute("SELECT count(*) FILTER (WHERE n>=3)::int AS reincidentes,COALESCE(max(n),0)::int AS maximo FROM (SELECT count(*) AS n FROM tickets t WHERE "+' AND '.join(condiciones)+" GROUP BY t.docente_id) resumen",params); ranking=cur.fetchone()
         cur.execute(
             f"""
             SELECT d.id, d.correo,
@@ -1615,16 +1658,18 @@ def soporte_docentes(
             JOIN tipos_equipo te ON te.id = t.tipo_equipo_id
             WHERE {" AND ".join(condiciones)}
             GROUP BY d.id
-            ORDER BY total DESC, ultimo DESC
-            LIMIT 100
+            ORDER BY total DESC, ultimo DESC, d.id ASC
+            LIMIT %s OFFSET %s
             """,
-            params,
+            params+[tamano,(pagina-1)*tamano],
         )
         docentes = cur.fetchall()
     return {
         "docentes": docentes,
-        "total_docentes": len(docentes),
-        "total_incidencias": sum(int(x["total"]) for x in docentes),
+        "total_docentes": totales["docentes"],
+        "total_incidencias": totales["incidencias"],
+        "reincidentes": ranking["reincidentes"],
+        "maximo": ranking["maximo"],
     }
 
 
@@ -1770,6 +1815,30 @@ def listar_activos(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer
         sql += " ORDER BY s.nombre, a.nombre, e.nombre"
         cur.execute(sql, params)
         return {"activos": cur.fetchall()}
+
+@app.get('/soporte/activos/resumen')
+def resumen_activos(cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn,conn.cursor() as cur:
+        usuario=autenticar(cur,cred,roles=ROLES_INVENTARIO);sede=filtro_sede(usuario)
+        sql="SELECT count(*)::int AS total,count(*) FILTER (WHERE estado='operativo')::int AS operativos FROM equipos WHERE activo AND NOT es_punto_qr";params=[]
+        if sede is not None:sql+=' AND sede_id=%s';params.append(sede)
+        cur.execute(sql,params);return cur.fetchone()
+
+@app.get('/soporte/activos/paginados')
+def activos_paginados(pagina:int=1,tamano:int=25,q:str='',estado:str='todos',sede_nombre:str='',orden:str='nombre',cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    if pagina<1 or not 1<=tamano<=100 or orden not in {'nombre','codigo'} or estado not in {'todos','operativo','en_mantenimiento','en_revision','baja'}: raise HTTPException(400,'Filtro o paginación no válidos')
+    with conexion() as conn,conn.cursor() as cur:
+        usuario=autenticar(cur,cred,roles=ROLES_INVENTARIO);sede=filtro_sede(usuario);cond=['e.activo','NOT e.es_punto_qr'];params=[]
+        if sede is not None: cond.append('e.sede_id=%s');params.append(sede)
+        elif sede_nombre: cond.append('s.nombre=%s');params.append(sede_nombre)
+        if estado!='todos': cond.append('e.estado=%s');params.append(estado)
+        if q.strip():
+            texto=q.strip()[:120].lower().replace('\\','\\\\').replace('%','\\%').replace('_','\\_');cond.append("lower(concat_ws(' ',e.nombre,e.codigo,a.nombre,s.nombre,te.nombre)) LIKE %s");params.append('%'+texto+'%')
+        base=" FROM equipos e JOIN tipos_equipo te ON te.id=e.tipo_equipo_id JOIN sedes s ON s.id=e.sede_id JOIN ambientes a ON a.id=e.ambiente_id WHERE "+' AND '.join(cond)
+        cur.execute('SELECT count(*)::int AS total'+base,params);total=cur.fetchone()['total']
+        orden_sql='e.codigo NULLS LAST,e.id' if orden=='codigo' else 's.nombre,a.nombre,e.nombre,e.id'
+        cur.execute('SELECT e.id,e.codigo,e.nombre,te.nombre AS tipo,s.id AS sede_id,s.nombre AS sede,a.nombre AS ambiente,a.piso,e.estado,e.ultimo_mantenimiento'+base+' ORDER BY '+orden_sql+' LIMIT %s OFFSET %s',params+[tamano,(pagina-1)*tamano])
+        return {'activos':cur.fetchall(),'total':total,'pagina':pagina,'tamano':tamano}
 
 
 class ActivoNuevo(BaseModel):
@@ -2021,6 +2090,15 @@ def listar_usuarios(cred: Optional[HTTPAuthorizationCredentials] = Depends(beare
         )
         usuarios = cur.fetchall()
     return {"usuarios": usuarios}
+
+@app.get('/admin/usuarios/paginados')
+def usuarios_paginados(pagina:int=1,tamano:int=25,q:str='',cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    if pagina<1 or not 1<=tamano<=100: raise HTTPException(400,'Paginación no válida')
+    with conexion() as conn,conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred));texto=q.strip()[:120].lower().replace('\\','\\\\').replace('%','\\%').replace('_','\\_');where=" WHERE lower(concat_ws(' ',u.nombre,u.correo,u.rol,s.nombre)) LIKE %s";params=['%'+texto+'%'];base=' FROM usuarios u LEFT JOIN sedes s ON s.id=u.sede_id'
+        cur.execute('SELECT count(*)::int AS total'+base+where,params);total=cur.fetchone()['total']
+        cur.execute('SELECT u.id,u.nombre,u.correo,u.rol,u.activo,s.nombre AS sede'+base+where+' ORDER BY u.nombre,u.id LIMIT %s OFFSET %s',params+[tamano,(pagina-1)*tamano])
+        return {'usuarios':cur.fetchall(),'total':total,'pagina':pagina,'tamano':tamano}
 
 
 class CambioActivo(BaseModel):
