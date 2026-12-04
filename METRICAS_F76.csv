@@ -1,0 +1,46 @@
+phase,scenario,vus,endpoint,requests,errors,avg_ms,p95_ms,p99_ms,throughput_rps,server_cpu_delta_s,working_set_mb,evidence_rows,evidence_content_bytes,evidence_table_bytes,note
+before,stable-1,1,write,1,0,105.34,105.34,105.34,0.24,,,,,,localhost:8004 baseline
+before,stable-1,1,catalog,27,0,53.03,61.78,76.38,6.39,,,,,,localhost:8004 baseline
+before,stable-1,1,tickets,27,0,99.25,122.7,123.28,6.39,,,,,,localhost:8004 baseline
+before,stable-1,1,all,55,0,76.67,120.02,123.28,13.01,,,,,,localhost:8004 baseline
+before,stable-10,10,write,10,0,234.5,316.95,316.95,2.15,,,,,,localhost:8004 baseline
+before,stable-10,10,catalog,66,0,218.69,309.27,367.58,14.17,,,,,,localhost:8004 baseline
+before,stable-10,10,tickets,66,0,434.93,560.12,654.63,14.17,,,,,,localhost:8004 baseline
+before,stable-10,10,all,142,0,320.31,523.69,644.54,30.49,,,,,,localhost:8004 baseline
+before,stable-25,25,write,25,0,597.19,867.64,884.17,4.63,,,,,,localhost:8004 baseline
+before,stable-25,25,catalog,73,0,497.48,730.21,838.85,13.52,,,,,,localhost:8004 baseline
+before,stable-25,25,tickets,73,0,1026.95,1708.39,1911.15,13.52,,,,,,localhost:8004 baseline
+before,stable-25,25,all,171,0,738.09,1524.55,1796.52,31.67,,,,,,localhost:8004 baseline
+before,stable-50,50,write,50,0,1043.06,1823.05,2154.58,6.7,,,,,,localhost:8004 baseline
+before,stable-50,50,catalog,96,0,1114.38,1667.51,1743.78,12.86,,,,,,localhost:8004 baseline
+before,stable-50,50,tickets,96,0,1923.5,2791.42,3405.42,12.86,,,,,,localhost:8004 baseline
+before,stable-50,50,all,242,0,1420.62,2426.48,3104.44,32.43,,,,,,localhost:8004 baseline
+before,spike-50,50,write,50,0,1111.53,2034.07,2059.84,6.66,,,,,,localhost:8004 baseline
+before,spike-50,50,catalog,92,0,1130.32,1615.72,2145.82,12.25,,,,,,localhost:8004 baseline
+before,spike-50,50,tickets,92,0,1905.62,3147.28,3271.77,12.25,,,,,,localhost:8004 baseline
+before,spike-50,50,all,234,0,1431.12,2819.76,3214.64,31.16,,,,,,localhost:8004 baseline
+after,stable-1,1,write,1,0,100.4,100.4,100.4,0.24,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-1,1,catalog,44,0,6.06,15.54,43.63,10.59,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-1,1,tickets,44,0,85.83,105.08,108.72,10.59,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-1,1,all,89,0,46.56,100.35,108.72,21.42,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-10,10,write,10,0,282.51,383.29,383.29,2.16,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-10,10,catalog,89,0,11.36,35.86,57.32,19.25,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-10,10,tickets,89,0,463.08,615.44,769.95,19.25,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-10,10,all,188,0,239.63,597.77,644.12,40.66,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-25,25,write,25,0,660.55,986.61,1026.11,4.7,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-25,25,catalog,109,0,23.56,105.89,124.38,20.47,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-25,25,tickets,109,0,981.93,1562.23,1741.75,20.47,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-25,25,all,243,0,518.98,1425.15,1698.47,45.64,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-50,50,write,50,0,955.7,1233.39,1599.39,8.13,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-50,50,catalog,110,0,350.51,638.32,691.56,17.88,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-50,50,tickets,110,0,1768.61,2726.71,3121.32,17.88,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,stable-50,50,all,270,0,1040.33,2463.47,3019.86,43.88,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,spike-50,50,write,50,0,1047.97,1676.8,1692.79,7.86,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,spike-50,50,catalog,115,0,220.91,600.23,726.97,18.07,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,spike-50,50,tickets,115,0,1851.74,2555.29,2877.75,18.07,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,spike-50,50,all,280,0,1038.4,2414.82,2698.25,44.0,,,,,,localhost:8005 F7.6; isolated trilce_f75_validacion
+after,campaign-aggregate,50,server_resources,,,,,,,25.28,78.7,,,,Process snapshot after local run; baseline process resource sample unavailable
+after,EXPLAIN ANALYZE,,tickets_page,,0,5.6,,,,,,,,,350 local tickets; 83 shared buffer blocks; no index justified
+after,EXPLAIN ANALYZE,,tickets_count,,0,0.693,,,,,,,,,44 shared buffer blocks
+before,EXPLAIN ANALYZE,,catalog_query,,0,0.423,,,,,,,,,"Initial isolated database; 33 rows, 2 shared buffer blocks"
+after,storage-review,,evidence_storage,,,,,,,,,3,70,32768,Ticket lists select evidence_id only; BYTEA content excluded

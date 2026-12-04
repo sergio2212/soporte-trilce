@@ -6,11 +6,13 @@ gestión de tickets para soporte, historial, indicadores y administración de us
 import hashlib
 import base64
 import binascii
+import copy
 import hmac
 import os
 import re
 import secrets
 import time
+import threading
 from contextlib import contextmanager
 from typing import Literal, Optional
 
@@ -206,6 +208,16 @@ def salud_db():
 # Página del docente (sin login)
 # ------------------------------------------------------------------
 ORDEN_EQUIPOS = ["Monitor", "CPU", "Impresora", "Proyector", "Internet"]
+_CATALOGO_TTL_SEG = 15
+_catalogo_lock = threading.RLock()
+_catalogo_cache = None
+_catalogo_cache_expira = 0.0
+
+def invalidar_catalogo_cache():
+    global _catalogo_cache, _catalogo_cache_expira
+    with _catalogo_lock:
+        _catalogo_cache = None
+        _catalogo_cache_expira = 0.0
 
 def icono_tipo(nombre: str) -> str:
     return {"monitor":"monitor", "cpu":"cpu", "pc":"pc", "impresora":"impresora", "proyector":"proyector", "internet":"internet"}.get(nombre.strip().lower(), "generico")
@@ -231,10 +243,18 @@ def _catalogo_tipos(cur):
 @app.get("/catalogo")
 def catalogo():
     """Página del docente sin QR: lista de sedes y catálogo de equipos con sus fallas."""
-    with conexion() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, nombre FROM sedes WHERE activa ORDER BY nombre")
-        sedes = cur.fetchall()
-        return {"sedes": sedes, "tipos": _catalogo_tipos(cur)}
+    global _catalogo_cache, _catalogo_cache_expira
+    with _catalogo_lock:
+        ahora = time.monotonic()
+        if _catalogo_cache is not None and ahora < _catalogo_cache_expira:
+            return copy.deepcopy(_catalogo_cache)
+        with conexion() as conn, conn.cursor() as cur:
+            cur.execute("SELECT id, nombre FROM sedes WHERE activa ORDER BY nombre")
+            sedes = cur.fetchall()
+            datos = {"sedes": sedes, "tipos": _catalogo_tipos(cur)}
+        _catalogo_cache = copy.deepcopy(datos)
+        _catalogo_cache_expira = time.monotonic() + _CATALOGO_TTL_SEG
+        return datos
 
 
 class TipoCatalogo(BaseModel):
@@ -378,7 +398,9 @@ def crear_tipo_catalogo(datos: TipoCatalogo, cred: Optional[HTTPAuthorizationCre
         cur.execute("SELECT 1 FROM tipos_equipo WHERE lower(trim(nombre))=lower(%s)",(nombre,))
         if cur.fetchone(): raise HTTPException(409,"Ya existe un tipo con ese nombre")
         cur.execute("INSERT INTO tipos_equipo(nombre,orden,activo) VALUES(%s,%s,FALSE) RETURNING id",(nombre,datos.orden))
-        return {"id":cur.fetchone()["id"]}
+        resultado={"id":cur.fetchone()["id"]}
+    invalidar_catalogo_cache()
+    return resultado
 
 @app.patch("/admin/catalogo/tipos/{tipo_id}")
 def editar_tipo_catalogo(tipo_id:int, datos:TipoCatalogo, cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
@@ -394,7 +416,9 @@ def editar_tipo_catalogo(tipo_id:int, datos:TipoCatalogo, cred:Optional[HTTPAuth
             _validar_tipo_sla(cur,tipo_id)
         cur.execute("UPDATE tipos_equipo SET nombre=%s,orden=%s,activo=%s WHERE id=%s RETURNING id",(nombre,datos.orden,datos.activo,tipo_id))
         if not cur.fetchone(): raise HTTPException(404,"Tipo no encontrado")
-        return {"id":tipo_id}
+        resultado={"id":tipo_id}
+    invalidar_catalogo_cache()
+    return resultado
 
 @app.post("/admin/catalogo/fallas",status_code=201)
 def crear_falla_catalogo(datos:FallaCatalogo,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
@@ -407,7 +431,9 @@ def crear_falla_catalogo(datos:FallaCatalogo,cred:Optional[HTTPAuthorizationCred
         _validar_orden_falla(cur,datos.tipo_equipo_id,datos.orden)
         if datos.activo: raise HTTPException(409,"Las fallas nuevas se crean inactivas; actívalas después de crearlas")
         cur.execute("INSERT INTO tipos_falla(tipo_equipo_id,descripcion,es_otro,orden,activo) VALUES(%s,%s,%s,%s,FALSE) RETURNING id",(datos.tipo_equipo_id,desc,datos.es_otro,datos.orden))
-        return {"id":cur.fetchone()["id"]}
+        resultado={"id":cur.fetchone()["id"]}
+    invalidar_catalogo_cache()
+    return resultado
 
 @app.patch("/admin/catalogo/fallas/{falla_id}")
 def editar_falla_catalogo(falla_id:int,datos:FallaCatalogo,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
@@ -421,21 +447,26 @@ def editar_falla_catalogo(falla_id:int,datos:FallaCatalogo,cred:Optional[HTTPAut
         _validar_orden_falla(cur,datos.tipo_equipo_id,datos.orden,falla_id)
         cur.execute("SELECT EXISTS(SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo) activo",(datos.tipo_equipo_id,)); tipo=cur.fetchone()
         cur.execute("UPDATE tipos_falla SET descripcion=%s,es_otro=%s,orden=%s,activo=%s WHERE id=%s",(desc,datos.es_otro,datos.orden,datos.activo,falla_id))
-        return {"id":falla_id}
+        resultado={"id":falla_id}
+    invalidar_catalogo_cache()
+    return resultado
 
 @app.delete("/admin/catalogo/tipos/{tipo_id}")
 def desactivar_tipo_catalogo(tipo_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
     with conexion() as conn, conn.cursor() as cur:
         exigir_admin(autenticar(cur,cred)); cur.execute("SELECT 1 FROM tipos_equipo WHERE id=%s",(tipo_id,))
         if not cur.fetchone(): raise HTTPException(404,"Tipo no encontrado")
-        cur.execute("UPDATE tipos_equipo SET activo=FALSE WHERE id=%s",(tipo_id,)); return {"id":tipo_id,"activo":False}
+        cur.execute("UPDATE tipos_equipo SET activo=FALSE WHERE id=%s",(tipo_id,))
+    invalidar_catalogo_cache()
+    return {"id":tipo_id,"activo":False}
 
 @app.delete("/admin/catalogo/fallas/{falla_id}")
 def desactivar_falla_catalogo(falla_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
     with conexion() as conn, conn.cursor() as cur:
         exigir_admin(autenticar(cur,cred)); cur.execute("UPDATE tipos_falla SET activo=FALSE WHERE id=%s RETURNING id",(falla_id,))
         if not cur.fetchone(): raise HTTPException(404,"Falla no encontrada")
-        return {"id":falla_id,"activo":False}
+    invalidar_catalogo_cache()
+    return {"id":falla_id,"activo":False}
 
 
 @app.get("/qr/{token}")
@@ -569,6 +600,11 @@ OTP_BLOQUEO_MIN = 5
 OTP_VENTANA_SEG = 900
 OTP_MAX_SOLICITUDES = 5
 _otp_solicitudes: dict[str, list[float]] = {}
+_otp_solicitudes_lock = threading.Lock()
+
+def bloquear_otp_docente(cur, correo: str):
+    """Serializa emisión/registro por correo entre todos los workers de PostgreSQL."""
+    cur.execute("SELECT pg_advisory_xact_lock(hashtext('trilce_docente_otp'), hashtext(%s))", (correo,))
 _bloqueos_otp_listo = False
 MENSAJE_NEUTRO_OTP = "Si tu correo está registrado y habilitado, te enviamos un código de verificación. Revisa tu bandeja de entrada y correo no deseado."
 MENSAJE_NEUTRO_REENVIO_OTP = "Si tu correo está registrado y habilitado, recibirás un nuevo código. Revisa tu bandeja de entrada y correo no deseado"
@@ -689,19 +725,21 @@ def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
                 },
             )
     ahora = time.monotonic()
-    recientes = [t for t in _otp_solicitudes.get(correo, []) if ahora - t < OTP_VENTANA_SEG]
-    if len(recientes) >= OTP_MAX_SOLICITUDES:
+    with _otp_solicitudes_lock:
+        recientes = [t for t in _otp_solicitudes.get(correo, []) if ahora - t < OTP_VENTANA_SEG]
+        if len(recientes) >= OTP_MAX_SOLICITUDES:
+            _otp_solicitudes[correo] = recientes
+            raise HTTPException(
+                status_code=429,
+                detail="Alcanzaste el límite de solicitudes de código. Espera unos minutos e inténtalo nuevamente.",
+            )
+        recientes.append(ahora)
         _otp_solicitudes[correo] = recientes
-        raise HTTPException(
-            status_code=429,
-            detail="Alcanzaste el límite de solicitudes de código. Espera unos minutos e inténtalo nuevamente.",
-        )
-    recientes.append(ahora)
-    _otp_solicitudes[correo] = recientes
     codigo_a_enviar = None
     nombre = ""
     proposito_real = "login"
     with conexion() as conn, conn.cursor() as cur:
+        bloquear_otp_docente(cur, correo)
         cur.execute("SELECT id, nombre FROM docentes WHERE correo = %s", (correo,))
         d = cur.fetchone()
         if d:
@@ -713,7 +751,18 @@ def docente_solicitar_codigo(datos: DocenteVerificar, tareas: BackgroundTasks):
                 )
                 if cur.fetchone():
                     proposito_real = "registro"
-            codigo_a_enviar = _emitir_codigo_docente(cur, correo, nombre, proposito=proposito_real)
+            if not datos.reenvio:
+                cur.execute(
+                    """SELECT 1 FROM docente_codigos
+                       WHERE correo=%s AND proposito=%s AND NOT usado AND expira_en>now()
+                       ORDER BY creado_en DESC LIMIT 1""",
+                    (correo, proposito_real),
+                )
+                codigo_activo = cur.fetchone()
+            else:
+                codigo_activo = None
+            if not codigo_activo:
+                codigo_a_enviar = _emitir_codigo_docente(cur, correo, nombre, proposito=proposito_real)
     if codigo_a_enviar:
         tareas.add_task(_enviar_correo_codigo, correo, codigo_a_enviar, nombre, proposito_real, bool(datos.reenvio))
     return {"ok": True, "mensaje": MENSAJE_NEUTRO_REENVIO_OTP if datos.reenvio else MENSAJE_NEUTRO_OTP}
@@ -850,7 +899,9 @@ def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
     nombre = " ".join(datos.nombre.split())
     apellido = " ".join(datos.apellido.split())
     nombre, apellido = validar_nombres(nombre, apellido)
+    codigo = None
     with conexion() as conn, conn.cursor() as cur:
+        bloquear_otp_docente(cur, correo)
         bloqueado_seg = _segundos_bloqueo_activo(cur, correo)
         if bloqueado_seg > 0:
             return JSONResponse(
@@ -865,10 +916,12 @@ def docente_registrar(datos: DocenteRegistro, tareas: BackgroundTasks):
         if not existente:
             cur.execute("INSERT INTO docentes (correo, nombre, apellido) VALUES (%s, %s, %s)", (correo, nombre, apellido))
             nombre_para_correo = nombre
+            codigo = _emitir_codigo_docente(cur, correo, nombre_para_correo, proposito="registro")
         else:
-            nombre_para_correo = (existente["nombre"] or "").strip() or nombre
-        codigo = _emitir_codigo_docente(cur, correo, nombre_para_correo, proposito="registro")
-    tareas.add_task(_enviar_correo_codigo, correo, codigo, nombre_para_correo, "registro", False)
+            # Repetir un registro no crea otro OTP ni dispara un correo duplicado.
+            nombre_para_correo = (existente["nombre"] or "").strip()
+    if codigo:
+        tareas.add_task(_enviar_correo_codigo, correo, codigo, nombre_para_correo, "registro", False)
     return {"ok": True, "mensaje": MENSAJE_NEUTRO_REGISTRO_OTP}
 
 
@@ -907,6 +960,7 @@ def crear_ticket(
         _asegurar_idempotencia_tickets(cur)
         docente = autenticar_docente(cur, cred)
         if clave_idem:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext('trilce_ticket_idem'), hashtext(%s))", (f"{docente['id']}:{clave_idem}",))
             cur.execute(
                 """
                 SELECT t.id, t.estado, t.token_seguimiento, t.creado_en,
