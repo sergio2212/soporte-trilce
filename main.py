@@ -4,6 +4,8 @@ Incluye: reporte del docente por QR, login con roles (técnico / administrador),
 gestión de tickets para soporte, historial, indicadores y administración de usuarios.
 """
 import hashlib
+import base64
+import binascii
 import hmac
 import os
 import re
@@ -18,7 +20,7 @@ from datetime import datetime, timezone
 import math
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -310,6 +312,53 @@ def actualizar_prioridad_tipo(tipo_id:int,datos:PrioridadTipo,cred:Optional[HTTP
         cur.execute("UPDATE tipos_falla SET prioridad_excepcion=NULL WHERE tipo_equipo_id=%s",(tipo_id,))
         if fila['activo']: _validar_tipo_sla(cur,tipo_id)
         return {'id':tipo_id,'prioridad_base':datos.prioridad_base}
+
+class ComponenteDatos(BaseModel):
+    tipo_equipo_id: int
+    nombre: str = Field(min_length=2,max_length=80)
+    orden: int = Field(default=0,ge=0,le=10000)
+    activo: bool = True
+
+@app.get('/soporte/componentes')
+def listar_componentes(tipo_equipo_id:int, todos:bool=False, cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        usuario=autenticar(cur,cred)
+        if todos: exigir_admin(usuario)
+        cur.execute("SELECT id,tipo_equipo_id,nombre,orden,activo FROM componentes_activo WHERE tipo_equipo_id=%s"+("" if todos else " AND activo")+" ORDER BY orden,id",(tipo_equipo_id,))
+        return {'componentes':cur.fetchall()}
+
+@app.post('/admin/componentes',status_code=201)
+def crear_componente(datos:ComponenteDatos,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); nombre=_nombre_catalogo(datos.nombre)
+        cur.execute("SELECT 1 FROM tipos_equipo WHERE id=%s",(datos.tipo_equipo_id,))
+        if not cur.fetchone(): raise HTTPException(404,"Tipo no encontrado")
+        cur.execute("SELECT 1 FROM componentes_activo WHERE tipo_equipo_id=%s AND lower(trim(nombre))=lower(%s)",(datos.tipo_equipo_id,nombre))
+        if cur.fetchone(): raise HTTPException(409,"Ya existe este componente")
+        try:
+            cur.execute("INSERT INTO componentes_activo(tipo_equipo_id,nombre,orden,activo) VALUES(%s,%s,%s,%s) RETURNING id",(datos.tipo_equipo_id,nombre,datos.orden,datos.activo))
+        except psycopg2.errors.UniqueViolation: raise HTTPException(409,"Ya existe este componente")
+        return cur.fetchone()
+
+@app.patch('/admin/componentes/{componente_id}')
+def editar_componente(componente_id:int,datos:ComponenteDatos,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred)); nombre=_nombre_catalogo(datos.nombre)
+        cur.execute("SELECT tipo_equipo_id FROM componentes_activo WHERE id=%s FOR UPDATE",(componente_id,)); previo=cur.fetchone()
+        if not previo: raise HTTPException(404,"Componente no encontrado")
+        if previo['tipo_equipo_id'] != datos.tipo_equipo_id: raise HTTPException(400,"No se puede cambiar el tipo del componente")
+        cur.execute("SELECT 1 FROM componentes_activo WHERE tipo_equipo_id=%s AND lower(trim(nombre))=lower(%s) AND id<>%s",(datos.tipo_equipo_id,nombre,componente_id))
+        if cur.fetchone(): raise HTTPException(409,"Ya existe este componente")
+        try: cur.execute("UPDATE componentes_activo SET nombre=%s,orden=%s,activo=%s WHERE id=%s",(nombre,datos.orden,datos.activo,componente_id))
+        except psycopg2.errors.UniqueViolation: raise HTTPException(409,"Ya existe este componente")
+        return {'id':componente_id}
+
+@app.delete('/admin/componentes/{componente_id}')
+def desactivar_componente(componente_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred));cur.execute("UPDATE componentes_activo SET activo=FALSE WHERE id=%s RETURNING id",(componente_id,));fila=cur.fetchone()
+        if not fila: raise HTTPException(404,"Componente no encontrado")
+        return fila
 
 @app.get("/admin/catalogo/tipos")
 def admin_catalogo(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
@@ -954,8 +1003,8 @@ def crear_ticket(
 
         cur.execute(
             """
-            INSERT INTO ticket_historial (ticket_id, sede_id, estado_nuevo, nota)
-            VALUES (%s, %s, 'nuevo', 'Ticket creado')
+            INSERT INTO ticket_historial (ticket_id, sede_id, estado_nuevo, nota, accion)
+            VALUES (%s, %s, 'nuevo', 'Ticket creado', 'creacion')
             """,
             (ticket["id"], equipo["sede_id"]),
         )
@@ -1097,7 +1146,9 @@ def quien_soy(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
 # Página de soporte (requiere login)
 # ------------------------------------------------------------------
 SQL_TICKETS = """
-SELECT t.id, t.estado, t.prioridad, t.en_clase, t.descripcion, t.sla_minutos,
+SELECT t.id, t.estado, t.prioridad, t.en_clase, t.descripcion, t.sla_minutos, COALESCE(t.tipo_equipo_id,f.tipo_equipo_id) AS tipo_equipo_id, t.diagnostico_tecnico, t.solucion_aplicada, t.componente_id,
+       COALESCE(t.componente_nombre,(SELECT nombre FROM componentes_activo WHERE id=t.componente_id)) AS componente,
+       (SELECT id FROM ticket_evidencias WHERE ticket_id=t.id ORDER BY id LIMIT 1) AS evidencia_id,
        t.creado_en, t.atendido_en, t.resuelto_en, t.plazo_atencion,
        te.nombre AS equipo, te.nombre AS tipo_equipo,
        COALESCE(t.aula_reportada, a.nombre) AS ambiente,
@@ -1198,8 +1249,8 @@ def atender_ticket(
         cur.execute(
             """
             INSERT INTO ticket_historial
-                (ticket_id, sede_id, estado_anterior, estado_nuevo, usuario_id, nota)
-            VALUES (%s, %s, 'nuevo', 'en_atencion', %s, 'Ticket tomado por soporte')
+                (ticket_id, sede_id, estado_anterior, estado_nuevo, usuario_id, nota, accion)
+            VALUES (%s, %s, 'nuevo', 'en_atencion', %s, 'Ticket asignado e iniciado por soporte', 'asignacion_atencion')
             """,
             (ticket_id, ticket["sede_id"], usuario["id"]),
         )
@@ -1207,8 +1258,30 @@ def atender_ticket(
     return {"id": ticket_id, "estado": "en_atencion"}
 
 
+class EvidenciaEntrada(BaseModel):
+    nombre: str = Field(min_length=1,max_length=120)
+    tipo_mime: Literal['image/png','image/jpeg','application/pdf']
+    base64: str = Field(min_length=4,max_length=2796204)
+
 class NotaResolucion(BaseModel):
     nota: str = Field(max_length=500)
+    diagnostico: str = Field(min_length=3,max_length=1000)
+    componente_id: Optional[int] = None
+    evidencia: Optional[EvidenciaEntrada] = None
+
+def _validar_evidencia(evidencia):
+    if not evidencia: return None
+    try: contenido=base64.b64decode(evidencia.base64,validate=True)
+    except (ValueError,binascii.Error): raise HTTPException(400,"Archivo no válido")
+    firmas={'image/png':b'\x89PNG\r\n\x1a\n','image/jpeg':b'\xff\xd8\xff','application/pdf':b'%PDF-'}
+    if not 1<=len(contenido)<=2097152 or not contenido.startswith(firmas[evidencia.tipo_mime]): raise HTTPException(400,"Archivo inválido o mayor a 2 MB")
+    if evidencia.tipo_mime=='application/pdf' and not contenido.rstrip().endswith(b'%%EOF'): raise HTTPException(400,"PDF incompleto")
+    if evidencia.tipo_mime=='image/jpeg' and not contenido.endswith(b'\xff\xd9'): raise HTTPException(400,"JPEG incompleto")
+    if evidencia.tipo_mime=='image/png' and not contenido.endswith(b'IEND\xaeB`\x82'): raise HTTPException(400,"PNG incompleto")
+    nombre=evidencia.nombre.replace('\\','/').split('/')[-1].strip()
+    if not nombre or any(ord(c)<32 for c in nombre): raise HTTPException(400,"Nombre de archivo no válido")
+    return nombre,contenido
+
 
 
 @app.post("/soporte/tickets/{ticket_id}/en-camino")
@@ -1234,8 +1307,8 @@ def ticket_en_camino(
         cur.execute(
             """
             INSERT INTO ticket_historial
-                (ticket_id, sede_id, estado_anterior, estado_nuevo, usuario_id, nota)
-            VALUES (%s, %s, 'en_atencion', 'en_camino', %s, 'Soporte en camino al aula')
+                (ticket_id, sede_id, estado_anterior, estado_nuevo, usuario_id, nota, accion)
+            VALUES (%s, %s, 'en_atencion', 'en_camino', %s, 'Soporte en camino al aula', 'envio')
             """,
             (ticket_id, ticket["sede_id"], usuario["id"]),
         )
@@ -1252,6 +1325,9 @@ def resolver_ticket(
 ):
     """Soporte da el problema por resuelto (solo después de 'En camino')."""
     nota = datos.nota.strip()
+    diagnostico=datos.diagnostico.strip()
+    if len(diagnostico)<3: raise HTTPException(400,"Describe el diagnóstico técnico")
+    evidencia=_validar_evidencia(datos.evidencia)
     if len(nota) < 3:
         raise HTTPException(status_code=400, detail="Describe brevemente qué se hizo")
     with conexion() as conn, conn.cursor() as cur:
@@ -1259,15 +1335,22 @@ def resolver_ticket(
         ticket = obtener_ticket(cur, usuario, ticket_id, bloquear=True)
         if ticket["estado"] != "en_camino":
             raise HTTPException(status_code=409, detail="Primero presiona «En camino»" if ticket["estado"] in ("nuevo", "en_atencion") else "Este ticket ya está resuelto")
-        cur.execute(
-            "UPDATE tickets SET estado = 'resuelto', resuelto_en = now() WHERE id = %s",
-            (ticket_id,),
-        )
+        cur.execute("SELECT COALESCE(t.tipo_equipo_id,f.tipo_equipo_id) AS tipo_id FROM tickets t JOIN tipos_falla f ON f.id=t.tipo_falla_id WHERE t.id=%s",(ticket_id,))
+        tipo_id=cur.fetchone()['tipo_id']
+        componente_nombre=None
+        if datos.componente_id is not None:
+            cur.execute("SELECT nombre FROM componentes_activo WHERE id=%s AND tipo_equipo_id=%s AND activo FOR SHARE",(datos.componente_id,tipo_id))
+            componente=cur.fetchone()
+            if not componente: raise HTTPException(400,"Componente no válido para este tipo")
+            componente_nombre=componente['nombre']
+        cur.execute("UPDATE tickets SET estado='resuelto',resuelto_en=now(),diagnostico_tecnico=%s,solucion_aplicada=%s,componente_id=%s,componente_nombre=%s WHERE id=%s",(diagnostico,nota,datos.componente_id,componente_nombre,ticket_id))
+        if evidencia:
+            cur.execute("INSERT INTO ticket_evidencias(ticket_id,nombre,tipo_mime,contenido,creado_por) VALUES(%s,%s,%s,%s,%s)",(ticket_id,evidencia[0],datos.evidencia.tipo_mime,psycopg2.Binary(evidencia[1]),usuario['id']))
         cur.execute(
             """
             INSERT INTO ticket_historial
-                (ticket_id, sede_id, estado_anterior, estado_nuevo, usuario_id, nota)
-            VALUES (%s, %s, 'en_camino', 'resuelto', %s, %s)
+                (ticket_id, sede_id, estado_anterior, estado_nuevo, usuario_id, nota, accion)
+            VALUES (%s, %s, 'en_camino', 'resuelto', %s, %s, 'resolucion')
             """,
             (ticket_id, ticket["sede_id"], usuario["id"], "Resuelto: " + nota),
         )
@@ -1573,7 +1656,7 @@ def historial_ticket(
         obtener_ticket(cur, usuario, ticket_id)
         cur.execute(
             """
-            SELECT h.estado_anterior, h.estado_nuevo, h.nota, h.creado_en,
+            SELECT h.estado_anterior, h.estado_nuevo, h.nota, h.accion, h.creado_en,
                    u.nombre AS usuario
             FROM ticket_historial h
             LEFT JOIN usuarios u ON u.id = h.usuario_id
@@ -1585,6 +1668,14 @@ def historial_ticket(
         eventos = cur.fetchall()
     return {"eventos": eventos}
 
+
+@app.get('/soporte/tickets/{ticket_id}/evidencia/{evidencia_id}')
+def descargar_evidencia(ticket_id:int,evidencia_id:int,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        usuario=autenticar(cur,cred);obtener_ticket(cur,usuario,ticket_id)
+        cur.execute("SELECT tipo_mime,contenido FROM ticket_evidencias WHERE id=%s AND ticket_id=%s",(evidencia_id,ticket_id));fila=cur.fetchone()
+        if not fila: raise HTTPException(404,"Evidencia no encontrada")
+        return Response(content=bytes(fila['contenido']),media_type=fila['tipo_mime'],headers={'Content-Disposition':'attachment; filename="evidencia"','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
 
 @app.get("/soporte/indicadores")
 def indicadores(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):

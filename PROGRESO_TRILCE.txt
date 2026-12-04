@@ -653,3 +653,11 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - Snapshot por ticket: prioridad base y resultante, urgencia, minutos, versión y plazo. Tickets anteriores preservan sus datos sin reconstruir información no disponible. API docente no expone prioridad ni SLA.
 - Se probaron ocho combinaciones con tiempos sintéticos, permisos, rechazo de valores inválidos, persistencia y snapshot inalterado tras modificar matriz; nuevo tipo, configuración, reporte, QR, inventario, atención y seguimiento. Interfaz admin probada con Brave en 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; edición de matriz y creación de tipo en UI aprobadas.
 - Prioridad alta queda sin tiempos hasta aprobación; se bloquea la activación con SLA incompleto. Antes de publicación se requiere revisar y aplicar migraciones 004/005 y acordar esos valores. Sin push ni cambios en producción.
+
+[FASE 7.4 - GESTIÓN TÉCNICA Y BITÁCORA]
+- Rama codex/fase-7-4-gestion-tecnica; migración 006 posterior a 005, aplicada y repetida solo en trilce_f74_validacion.
+- CRUD admin y baja lógica de componentes por tipo; soporte consulta componentes activos. Resolución registra diagnóstico, solución, componente opcional y evidencia opcional PNG/JPEG/PDF hasta 2 MB en PostgreSQL; descarga autenticada y filtrada por sede. Nombre del componente queda guardado en el ticket.
+- Bitácora registra creación, asignación/inicio de atención, envío y resolución con responsable, estado y fecha del servidor en la misma transacción. Tiempo hasta atención y de envío a resolución se muestran separadamente.
+- Verificados CRUD, duplicados, permisos, sede, archivo válido, firma falsa y tamaño; persistencia de evidencia tras reiniciar; rollback inducido y ausencia de actualización parcial; OTP, QR, inventario, seguimiento e histórico. Prioridad y SLA de 35 tickets anteriores permanecieron iguales.
+- Brave: administración y soporte en 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; sin overflow horizontal ni errores JS. Se verificó alta de componente y resolución con PDF y borrador durante polling.
+- Prioridad alta sigue sin valores aprobados. No se migró producción ni hubo push o despliegue.

@@ -1604,8 +1604,8 @@ function pintarVista() {
   if (navM && !ADMIN) { let c2 = navM.querySelector(".cuenta"); if (sinLeer) { if (!c2) { c2 = el("span", "cuenta"); navM.append(c2); } c2.textContent = sinLeer; } else if (c2) c2.remove(); }
   ({ panel: pintarPanel, tickets: pintarTickets, docentes: pintarDocentes, encuestas: pintarEncuestas, activos: pintarActivos, mensajes: pintarMensajes, sedes: pintarSedes, reportes: pintarReportes, config: pintarConfig }[vista] || (() => {}))();
   if (ticketAbierto !== null && $("dlg-ticket").open) {
-    const escribiendo = document.activeElement && ["TEXTAREA", "SELECT"].includes(document.activeElement.tagName) && $("dlg-ticket").contains(document.activeElement);
-    if (!escribiendo) pintarDialogoTicket();
+    const escribiendo = document.activeElement && ["TEXTAREA", "SELECT", "INPUT"].includes(document.activeElement.tagName) && $("dlg-ticket").contains(document.activeElement);
+    if (!escribiendo && !$("diagnostico-res")) pintarDialogoTicket();
   }
 }
 
@@ -1769,6 +1769,11 @@ function pintarDialogoTicket() {
   if (t.resuelto_en && t.tecnico_enviado_en) fila("Tiempo de resolución", fmtDuracion(Date.parse(t.resuelto_en) - Date.parse(t.tecnico_enviado_en)));
   frag.append(dl);
   if (t.descripcion) frag.append(el("div", "cita", "“" + t.descripcion + "”"));
+  if (t.diagnostico_tecnico) frag.append(el("p",null,"Diagnóstico: "+t.diagnostico_tecnico));
+  if (t.solucion_aplicada) frag.append(el("p",null,"Solución: "+t.solucion_aplicada));
+  if (t.componente) frag.append(el("p",null,"Componente: "+t.componente));
+  if (t.atendido_en) frag.append(el("p",null,"Tiempo hasta atención: "+fmtDuracion(Date.parse(t.atendido_en)-Date.parse(t.creado_en))));
+  if (t.evidencia_id) { const b=el("button","btn chico","Descargar evidencia"); b.type="button"; b.onclick=async()=>{try{const r=await api(`/soporte/tickets/${t.id}/evidencia/${t.evidencia_id}`);if(!r.ok)throw new Error();const blob=await r.blob();const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="evidencia"+({"application/pdf":".pdf","image/png":".png","image/jpeg":".jpg"}[blob.type]||"");a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(_){toast("No se pudo descargar la evidencia.");}};frag.append(b); }
 
   const p = infoPlazo(t);
   const plazo = el("div", "plazo-" + p.clase, p.texto); plazo.style.fontWeight = "700";
@@ -1791,13 +1796,20 @@ function pintarDialogoTicket() {
     if (acc.children.length) frag.append(acc);
     if (t.estado === "en_camino" || t.estado === "solucionando") {
       const caja = el("div", "resolver-caja");
+      const diagnosticoLab=el("label","campo","Diagnóstico técnico");diagnosticoLab.htmlFor="diagnostico-res";
+      const diagnostico=document.createElement("textarea");diagnostico.id="diagnostico-res";diagnostico.rows=2;diagnostico.maxLength=1000;diagnostico.placeholder="Describe el diagnóstico";
+      const componenteLab=el("label","campo","Componente afectado (opcional)");componenteLab.htmlFor="componente-res";
+      const componente=document.createElement("select");componente.id="componente-res";componente.append(new Option("Sin seleccionar",""));
+      api("/soporte/componentes?tipo_equipo_id="+encodeURIComponent(t.tipo_equipo_id)).then(r=>r.ok?r.json():Promise.reject()).then(d=>d.componentes.forEach(x=>componente.append(new Option(x.nombre,x.id)))).catch(()=>toast("No se pudieron cargar componentes."));
+      const archivoLab=el("label","campo","Evidencia opcional (PNG, JPG o PDF; máximo 2 MB)");archivoLab.htmlFor="evidencia-res";
+      const archivo=document.createElement("input");archivo.id="evidencia-res";archivo.type="file";archivo.accept="image/png,image/jpeg,application/pdf";
       const lab = el("label", "campo", "¿Qué se hizo para resolverlo?"); lab.htmlFor = "nota-res";
       const ta = document.createElement("textarea"); ta.id = "nota-res"; ta.rows = 3; ta.maxLength = 500; ta.placeholder = "Ej. Se reinició el equipo y se cambió el cable";
       ta.value = notaBorrador[t.id] || "";
       ta.addEventListener("input", () => { notaBorrador[t.id] = ta.value; });
       const b = el("button", "btn primario", "Resuelto"); b.type = "button"; b.style.marginTop = "10px";
       b.addEventListener("click", () => accionResolver(t.id, ta.value.trim(), b));
-      caja.append(lab, ta, b); frag.append(caja);
+      caja.append(diagnosticoLab,diagnostico,componenteLab,componente,lab,ta,archivoLab,archivo,b); frag.append(caja);
     }
   }
 
@@ -1854,12 +1866,16 @@ async function accionEnCamino(id, boton) {
 
 async function accionResolver(id, nota, boton) {
   if (nota.length < 3) { toast("Escribe brevemente qué se hizo."); const ta = $("nota-res"); if (ta) ta.focus(); return; }
+  const diagnostico=($("diagnostico-res")?.value||"").trim();if(diagnostico.length<3){toast("Describe el diagnóstico técnico.");return;}
+  const componente_id=Number($("componente-res")?.value)||null;const archivo=$("evidencia-res")?.files[0];
+  if(archivo && (archivo.size>2097152 || !["image/png","image/jpeg","application/pdf"].includes(archivo.type))){toast("Usa PNG, JPG o PDF de hasta 2 MB.");return;}
   boton.disabled = true;
   try {
-    const r = await api("/soporte/tickets/" + id + "/resolver", json({ nota }));
+    let evidencia=null;if(archivo){const data=await new Promise((resolve,reject)=>{const lector=new FileReader();lector.onload=()=>resolve(lector.result);lector.onerror=reject;lector.readAsDataURL(archivo);});evidencia={nombre:archivo.name,tipo_mime:archivo.type,base64:data.split(",")[1]};}
+    const r = await api("/soporte/tickets/" + id + "/resolver", json({ nota,diagnostico,componente_id,evidencia }));
     if (r.status === 409 || r.status === 400) { let m = "No se pudo marcar como resuelto."; try { m = (await r.json()).detail || m; } catch (_) {} toast(m); }
     else if (!r.ok) throw new Error("HTTP " + r.status);
-    else { delete notaBorrador[id]; toast("Ticket " + id + " resuelto. El docente recibe el correo con la encuesta."); }
+    else { delete notaBorrador[id]; $("dlg-ticket").close(); toast("Ticket " + id + " resuelto. El docente recibe el correo con la encuesta."); }
   } catch (e) {
     if (e instanceof SesionVencida) return cerrarSesion("Tu sesión venció. Inicia sesión de nuevo.");
     toast("No se pudo resolver. Inténtalo otra vez.");
@@ -1946,6 +1962,8 @@ function pintarCatalogoTipos(tipos) {
     const toggle=el("button","btn chico",t.activo?"Desactivar":"Activar");toggle.type="button";toggle.onclick=async()=>{let r;if(t.activo)r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"DELETE"});else r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre:t.nombre,orden:t.orden,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(toggle);
     const add=el("button","btn chico","+ Falla");add.type="button";add.onclick=async()=>{const descripcion=prompt("Descripción de la falla");if(!descripcion)return;const r=await api("/admin/catalogo/fallas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden:Math.max(0,...t.fallas.map(f=>f.orden))+1,activo:false})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(add);head.append(acciones);caja.append(head);
     for(const f of t.fallas){const fila=el("div","catalogo-falla");fila.append(el("span",null,`${f.orden}. ${f.descripcion}${f.es_otro?" · Otro":""}${f.activo?"":" · inactiva"}`));const editF=el("button","btn chico","Editar");editF.type="button";editF.onclick=async()=>{const descripcion=prompt("Descripción",f.descripcion);if(descripcion===null)return;const orden=Number(prompt("Orden",f.orden)||0);const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden,es_otro:f.es_otro,activo:f.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};fila.append(editF);const b=el("button","btn chico",f.activo?"Desactivar":"Activar");b.type="button";b.onclick=async()=>{if(f.activo){const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"DELETE"});if(!r.ok)return toast("No se pudo desactivar");}else{const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion:f.descripcion,orden:f.orden,es_otro:f.es_otro,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");}cargarCatalogoTipos();};fila.append(b);caja.append(fila);}
+    const comp=el("div","componentes-lista");const cabComp=el("div","catalogo-falla");const titulo=el("strong",null,"Componentes técnicos");cabComp.append(titulo);const agregar=el("button","btn chico","+ Componente");agregar.type="button";agregar.onclick=async()=>{const nombre=prompt("Nombre del componente");if(!nombre)return;const r=await api("/admin/componentes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,nombre,orden:0,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};cabComp.append(agregar);comp.append(cabComp);caja.append(comp);
+    api("/soporte/componentes?tipo_equipo_id="+t.id+"&todos=true").then(r=>r.ok?r.json():Promise.reject()).then(d=>{for(const c of d.componentes){const linea=el("div","catalogo-falla");linea.append(el("span",null,c.nombre+(c.activo?"":" · inactivo")+" · orden "+c.orden));const editar=el("button","btn chico","Editar");editar.type="button";editar.onclick=async()=>{const nombre=prompt("Nombre",c.nombre);if(nombre===null)return;const orden=Number(prompt("Orden",c.orden));const r=await api("/admin/componentes/"+c.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,nombre,orden,activo:c.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};const alternar=el("button","btn chico",c.activo?"Desactivar":"Activar");alternar.type="button";alternar.onclick=async()=>{const r=await api("/admin/componentes/"+c.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,nombre:c.nombre,orden:c.orden,activo:!c.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};linea.append(editar,alternar);comp.append(linea);}}).catch(()=>toast("No se pudieron cargar los componentes."));
     root.append(caja);
   }
 }

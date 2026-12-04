@@ -1,0 +1,10 @@
+BEGIN;
+CREATE TABLE IF NOT EXISTS componentes_activo (id SERIAL PRIMARY KEY, tipo_equipo_id INTEGER NOT NULL REFERENCES tipos_equipo(id), nombre TEXT NOT NULL, orden INTEGER NOT NULL DEFAULT 0, activo BOOLEAN NOT NULL DEFAULT TRUE, creado_en TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS idx_componente_tipo_nombre ON componentes_activo(tipo_equipo_id,lower(trim(nombre)));
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS componente_id INTEGER REFERENCES componentes_activo(id);
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS componente_nombre TEXT;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS diagnostico_tecnico TEXT;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS solucion_aplicada TEXT;
+CREATE TABLE IF NOT EXISTS ticket_evidencias (id SERIAL PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id), nombre TEXT NOT NULL, tipo_mime TEXT NOT NULL, contenido BYTEA NOT NULL, creado_por INTEGER NOT NULL REFERENCES usuarios(id), creado_en TIMESTAMPTZ NOT NULL DEFAULT now(), CHECK(octet_length(contenido) BETWEEN 1 AND 2097152));
+ALTER TABLE ticket_historial ADD COLUMN IF NOT EXISTS accion TEXT;
+COMMIT;
