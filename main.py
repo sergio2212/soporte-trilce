@@ -557,12 +557,12 @@ def normalizar_correo(correo: str) -> str:
     if not correo:
         raise HTTPException(status_code=400, detail="Escribe tu correo electrónico.")
     if "@" not in correo:
-        raise HTTPException(status_code=400, detail="El correo debe incluir el símbolo @ (por ejemplo nombre@dominio.com).")
+        raise HTTPException(status_code=400, detail="El correo debe incluir el símbolo @ (por ejemplo usuario@example.invalid).")
     local, _, dominio = correo.partition("@")
     if not local or not dominio or "@" in dominio:
-        raise HTTPException(status_code=400, detail="El formato del correo no es válido (ejemplo: nombre@dominio.com).")
+        raise HTTPException(status_code=400, detail="El formato del correo no es válido (ejemplo: usuario@example.invalid).")
     if "." not in dominio or dominio.startswith(".") or dominio.endswith(".") or ".." in dominio:
-        raise HTTPException(status_code=400, detail="El dominio del correo no es válido (ejemplo: nombre@dominio.com).")
+        raise HTTPException(status_code=400, detail="El dominio del correo no es válido (ejemplo: usuario@example.invalid).")
     tld = dominio.rsplit(".", 1)[-1]
     if len(tld) < 2 or not tld.isalpha():
         raise HTTPException(status_code=400, detail="La terminación del correo no es válida (ejemplo: .com, .pe, .edu, .io).")

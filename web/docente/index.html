@@ -1031,12 +1031,12 @@ function limpiarCorreo(texto) { return texto.toLowerCase().replace(/\s+/g, ""); 
 const REGEX_CORREO = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 function validarFormatoCorreo(correo) {
   if (!correo) return "Ingresa tu correo electrónico.";
-  if (!correo.includes("@")) return "El correo debe incluir el símbolo @ (por ejemplo nombre@dominio.com).";
+  if (!correo.includes("@")) return "El correo debe incluir el símbolo @ (por ejemplo usuario@example.invalid).";
   const partes = correo.split("@");
-  if (partes.length !== 2 || !partes[0] || !partes[1]) return "El formato del correo no es válido (ejemplo: nombre@dominio.com).";
+  if (partes.length !== 2 || !partes[0] || !partes[1]) return "El formato del correo no es válido (ejemplo: usuario@example.invalid).";
   const [local, dom] = partes;
   if (!dom.includes(".") || dom.startsWith(".") || dom.endsWith(".") || dom.includes("..")) {
-    return "El dominio del correo no es válido (ejemplo: nombre@dominio.com).";
+    return "El dominio del correo no es válido (ejemplo: usuario@example.invalid).";
   }
   const tld = dom.split(".").pop();
   if (tld.length < 2 || !/^[a-z]+$/.test(tld)) {

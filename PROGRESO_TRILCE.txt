@@ -80,13 +80,13 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 [FASE 4 - CUENTAS DE PRUEBA, NOTIFICACIONES Y PREPARACIÓN BREVO] - COMPLETADA
 --------------------------------------------------------------------------------
 1. Cuentas locales de prueba creadas en PostgreSQL local (trilce_local) vía API legítima:
-   - Admin (POST /setup/primer-admin): admin.local@trilce.local (rol: admin)
-   - Técnico (POST /admin/usuarios): tecnico.local@trilce.local (rol: tecnico, Sede Norte Local)
+   - Admin (POST /setup/primer-admin): [correo de prueba] (rol: admin)
+   - Técnico (POST /admin/usuarios): [correo de prueba] (rol: tecnico, Sede Norte Local)
    - Verificado inicio de sesión en /web/soporte/index.html y /web/admin/index.html sin errores.
    - Nota: las cuentas de producción no existen en trilce_local porque es una BD aislada.
 
 2. Notificaciones y seguimiento:
-   - Reporte manual #4 (alyethxca@gmail.com) sí generó notificación en local_correos.log;
+   - Reporte manual #4 ([correo de prueba]) sí generó notificación en local_correos.log;
      no llegó a Gmail porque CORREO_SIMULADO=1 desvía envíos a local_correos.log.
    - Flujo completo verificado (Ticket #5): creación (nuevo/Pendiente) -> atender (en_atencion/En proceso)
      -> en-camino (en_camino/En proceso) -> resolver (resuelto/Cerrado + enlace encuesta.html).
@@ -674,3 +674,9 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - Harness local `scripts/performance_f76.py` y métricas comparativas `METRICAS_F76.csv`: escenarios estables 1/10/25/50 VU y pico 50 VU, lecturas autenticadas y escritura idempotente sintética; 0 errores. GET /catalogo p95 estable VU1/10/25/50: antes 61.78/309.27/730.21/1667.51 ms; después 15.54/35.86/105.89/638.32 ms. Son medidas loopback local, no predicen Render/Neon. k6 no estaba instalado; se usó harness Python sin instalar dependencias. EXPLAIN no justificó índices nuevos. Evidencias en PostgreSQL local: 3 filas, 70 bytes de contenido; una evidencia de 2 MiB agrega ese contenido más overhead y requiere dimensionamiento/backup productivo.
 - Aprobados localmente: cache hit/TTL/copia/inval., permisos e invalidación CRUD; 25 POST concurrentes de ticket dieron un ticket; registro docente concurrente produjo un docente/OTP y reintentos no explícitos no duplicaron OTP; política Retry-After/backoff/límites, no reintentar escrituras; polling/visibilidad/cierre/logout; espera fría simulada; favicon; regresión F7.5 y smoke de portales/API. Correo simulado y BD trilce_f75_validacion; no se usaron datos ni servicios productivos.
 - Sin migraciones nuevas: índice idempotente existente en 003 y esquema de evidencias de 006. No se justificaron índices SQL por planes locales. Portales locales: http://127.0.0.1:8005/web/docente/index.html, /web/soporte/index.html y /web/admin/index.html. Pendiente medir arranque, carga, capacidad PostgreSQL de evidencias y métricas en Render/Neon; no hubo push ni despliegue.
+
+[FASE 7.7 - INTEGRACIÓN Y PREPARACIÓN FINAL]
+- Rama codex/fase-7-7-integracion creada sobre 147765e. `git fetch origin` completado; origin/main 3ed0d0b es ancestro y no aporta commits que integrar. La cadena local desde 8ac15ca (F7.2) conserva F7.2–F7.6.
+- Migraciones 004/005/006 se ejecutaron dos veces cada una en trilce_f75_validacion. Snapshot de campos SLA/estado y hash de tickets históricos, historial, evidencia y matriz quedó igual; 350 tickets, 133 eventos, 3 evidencias/70 bytes. Suite unitaria vigente 5/5; pruebas previas aprobadas de flujos OTP, permisos, catálogo, SLA, QR, activos, incidencias, diagnóstico, evidencias, bitácora, encuestas/exportación y paginación reutilizadas. Harness autenticado local 1/10/25/50 VU + pico 50: cero errores; datos sintéticos y correo simulado.
+- Matriz local: crítica 15/30 min, media 30/50, baja 50/50 (en clase/fuera de clase); alta tiene ambas combinaciones NULL, pendiente de aprobación explícita.
+- Render salud y DB respondieron HTTP 200 a GET de solo lectura. Capacidad/cuota Neon y configuración privada Render no disponibles; se documentan como bloqueos, sin acceso Neon ni producción. Plan de publicación/recuperación en PLAN_DESPLIEGUE_FASE7.md. Portales locales en 8005; no push ni despliegue.
