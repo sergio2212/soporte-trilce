@@ -2,9 +2,9 @@
 
 ## Estado y bloqueos
 
-Este documento es un procedimiento; no se ha hecho push, desplegado ni conectado a Neon desde esta fase. El GET de solo lectura a `/salud` y `/salud/db` de Render devolvió HTTP 200. No hay credenciales/CLI autorizados de Neon ni acceso a los ajustes privados de Render; por eso la capacidad de Neon, cuotas, variables y build/start reales no están verificados. El repositorio no contiene manifiesto Render/Docker/Procfile; confirmar ajustes actuales en el dashboard antes de publicar.
+Estado al 2026-12-04: no se hizo push ni despliegue. La persona solicitante reporta que verificó manualmente en Neon production las 16 tablas, columnas principales de 004–006 y ocho valores SLA aprobados; esos datos no se cotejaron independientemente en esta sesión. En Render se observó previamente Auto-Deploy desactivado en backend y frontends; los ajustes/build/start siguen sin revisión completa. GET /salud y /salud/db dieron HTTP 200 en una revisión previa. La sesión de Computer Use está inaccesible para este chat, por lo que quedan sin verificar índices/restricciones en producción, comparación actual de datos, configuración/billing de Neon y la restauración vigente. El respaldo y clon aislado registrados en esta fase son evidencia de ensayo, no certificación de los datos de producción actuales.
 
-No habilitar prioridad base alta ni completar sus tiempos sin aprobación explícita:
+Los SLA aprobados y reportados manualmente por la persona solicitante para producción (pendientes de cotejo independiente en esta sesión):
 
 | Prioridad base | Urgencia | Prioridad resultante | SLA (min) |
 |---|---|---|---:|
@@ -14,8 +14,8 @@ No habilitar prioridad base alta ni completar sus tiempos sin aprobación explí
 | Media | Fuera de clase | Baja | 50 |
 | Baja | En clase | Baja | 50 |
 | Baja | Fuera de clase | Baja | 50 |
-| Alta | En clase | Pendiente de aprobación | — |
-| Alta | Fuera de clase | Pendiente de aprobación | — |
+| Alta | En clase | Alta | 20 |
+| Alta | Fuera de clase | Alta | 40 |
 
 Valores observados en la base aislada `trilce_f75_validacion`; verificar nuevamente contra el respaldo de producción inmediatamente antes de cualquier migración. La capacidad de Neon y el presupuesto para evidencias siguen siendo bloqueos de autorización. Cada archivo puede aportar hasta 2 MiB de BYTEA: 1000 archivos máximos representan ~1.95 GiB de contenido bruto, además de TOAST/filas, WAL y copias de seguridad.
 
@@ -41,3 +41,8 @@ Valores observados en la base aislada `trilce_f75_validacion`; verificar nuevame
 ## Evidencia local de preparación
 
 En `trilce_f75_validacion`, migraciones 004–006 se ejecutaron dos veces cada una; el hash de campos históricos de tickets y los conteos de 350 tickets, 133 eventos y 3 evidencias (70 bytes) permanecieron iguales. Suite local de transición/SLA: 5 pruebas aprobadas. Performance local loopback está en `METRICAS_F76.csv`; no representa Render/Neon. Los health checks públicos de Render respondieron 200, pero eso no verifica cuotas, settings privados ni capacidad Neon.
+
+
+## Continuación de publicación (2026-12-04)
+
+El solicitante informó manualmente que producción presenta 16 tablas, columnas verificadas de 004–006, 69 filas de metadatos de columnas en siete tablas inspeccionadas, ocho SLA (crítica 15/30, alta 20/40, media 30/50, baja 50/50), y Auto-Deploy apagado en los cuatro servicios. No pude comprobarlo de forma independiente: el navegador de esta sesión informó que el acceso local al navegador no está disponible. Por política de publicación, no se ejecutaron migraciones, push ni despliegues. No se conoce si los datos productivos actuales coinciden en conteos/hash con el snapshot/clon de ensayo; posibles altas legítimas requieren comparación con corte temporal documentado. El ensayo previo sí restauró el snapshot a un clon aislado: 13 conteos originales iguales antes/después de 004–006 y hashes de tickets (50) e historial (224) iguales; no demuestra equivalencia con el estado actual de producción. Antes de retomar, operador con consola debe verificar índices/restricciones, conteos/hashes actuales contra respaldo con delta legítimo explicado, prueba/restauración y capacidad Neon. Después seguir el orden de despliegue de este plan.
