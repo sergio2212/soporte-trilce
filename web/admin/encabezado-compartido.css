@@ -1,0 +1,69 @@
+ .cabecera-compartida { position:relative; z-index:20; overflow:visible; background:var(--surface); color:var(--ink); border-bottom:1px solid var(--line); }
+ .cabecera-compartida .marca { display:flex; align-items:center; gap:10px; max-width:1120px; margin:auto; padding:10px 20px; }
+ .cabecera-compartida .marca-icono { flex:none; width:40px; height:40px; display:grid; place-items:center; background:transparent; }
+ .cabecera-compartida .marca-icono img { width:38px; height:38px; object-fit:contain; }
+ .cabecera-compartida .marca-texto { min-width:0; line-height:1.2; }
+ .cabecera-compartida .marca-titulo { display:block; font-size:1rem; font-weight:800; margin:0; }
+ .cabecera-compartida #sub-marca { display:block; color:var(--muted); font-size:.78rem; }
+ .cabecera-compartida .tema-toggle { margin-left:auto; width:44px; height:44px; flex:none; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; box-shadow:none; color:var(--ink); cursor:pointer; }
+ .cabecera-compartida .tema-toggle svg { width:20px; height:20px; }
+ .cabecera-compartida .cuenta-menu { position:relative; flex:none; }
+ .cabecera-compartida .cuenta-menu.oculto { display:none !important; }
+ .cabecera-compartida summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:4px; width:auto; height:44px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--ink); }
+ .cabecera-compartida summary::-webkit-details-marker { display:none; }
+ .cabecera-compartida summary:focus-visible,  .cabecera-compartida button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+ .cabecera-compartida #cuenta-iniciales { display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:var(--surface); font-size:.85rem; font-weight:700; }
+ .cabecera-compartida #cuenta-flecha { width:16px; height:16px; }
+ .cabecera-compartida .cuenta-panel { position:absolute; top:calc(100% + 8px); right:0; width:260px; max-width:calc(100vw - 32px); padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); box-shadow:0 4px 12px #0002; }
+ .cabecera-compartida .cuenta-panel strong,  .cabecera-compartida .cuenta-panel small { display:block; overflow-wrap:anywhere; }
+ .cabecera-compartida .cuenta-panel small { margin:4px 0 12px; color:var(--muted); }
+ .cabecera-compartida .cuenta-panel button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:8px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; cursor:pointer; text-align:left; }
+ .cabecera-compartida .cuenta-panel button svg { width:18px; height:18px; flex:none; }
+.encabezado-confirmacion { max-width:min(440px,calc(100vw - 32px)); border:1px solid var(--line); border-radius:8px; padding:24px; background:var(--surface); color:var(--ink); }
+.encabezado-confirmacion::backdrop { background:#0009; }
+.encabezado-confirmacion h2 { margin:0 0 12px; }
+.encabezado-confirmacion .acciones { display:flex; justify-content:flex-end; gap:8px; }
+.encabezado-confirmacion button { min-height:44px; padding:8px 14px; font:inherit; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+.encabezado-confirmacion .confirmar { background:var(--brand); color:var(--surface); }
+@media(max-width:480px) {  .cabecera-compartida .marca { padding:8px 12px; gap:6px; }  .cabecera-compartida #sub-marca { font-size:.7rem; } }
+
+/* La navegación se subraya solo con un puntero capaz de hover. */
+a, button.enlace { text-decoration:none; }
+button.enlace { background:transparent; border:0; box-shadow:none; }
+@media (hover:hover) and (pointer:fine) {
+  a:hover, button.enlace:hover { text-decoration:underline; }
+}
+a:focus-visible, button.enlace:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+
+/* Interacción coherente para botones y el avatar en ambas páginas. */
+:root { --boton-sombra-hover:inset 0 0 0 100vmax rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.14); --boton-sombra-activo:inset 0 0 0 100vmax rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.12); }
+button,  .cabecera-compartida .tema-toggle,  .cabecera-compartida .cuenta-panel button,  .cabecera-compartida summary {
+  transition:background-color 180ms ease, box-shadow 180ms ease, filter 180ms ease !important;
+}
+@media (hover:hover) and (pointer:fine) {
+  button:not(.enlace):not(:disabled):not([aria-disabled="true"]):hover,  .cabecera-compartida summary:hover {
+    box-shadow:var(--boton-sombra-hover);
+  }
+}
+button:not(.enlace):not(:disabled):not([aria-disabled="true"]):active,  .cabecera-compartida summary:active {
+  box-shadow:var(--boton-sombra-activo);
+}
+@media (prefers-reduced-motion:reduce) {
+  button,  .cabecera-compartida .tema-toggle,  .cabecera-compartida .cuenta-panel button,  .cabecera-compartida summary { transition:none !important; }
+}
+
+/* Iconos y estados de cabecera compartidos en portal y encuesta. */
+ .cabecera-compartida .tema-sol { display:none; }
+html[data-theme="dark"]  .cabecera-compartida .tema-luna { display:none; }
+html[data-theme="dark"]  .cabecera-compartida .tema-sol { display:block; }
+:root { --cabecera-hover:#eef0f2; }
+html[data-theme="dark"] { --cabecera-hover:#34383d; }
+@media (hover:hover) and (pointer:fine) {
+   .cabecera-compartida .tema-toggle:hover,  .cabecera-compartida summary:hover { background:var(--cabecera-hover); box-shadow:none; }
+   .cabecera-compartida summary:hover #cuenta-iniciales { background:transparent; }
+}
+ .cabecera-compartida .tema-toggle:active,  .cabecera-compartida summary:active { background:var(--cabecera-hover); box-shadow:none; }
+
+/* Pie de ayuda compartido por todas las pantallas docentes. */
+.ayuda-pie { position:relative; z-index:2; max-width:480px; margin:6px auto 0; padding:0 20px 36px; text-align:center; font-size:.88rem; color:var(--muted); }
+body:has(#barra-envio:not(.oculto)) .ayuda-pie { padding-bottom:120px; }
