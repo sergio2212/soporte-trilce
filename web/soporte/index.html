@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>const PAGINA = "soporte";
-try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentElement.setAttribute("data-tema", "oscuro"); } catch (_) {}</script>
+</script>
 <style>
   /* TRILCE · minimalista y editorial. Títulos y cifras: Instrument Serif · texto: Hanken Grotesk · códigos: DM Mono */
   :root {
@@ -946,8 +946,8 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
       <div class="migas">Trilce TI / <b id="miga">Panel principal</b></div>
       <div class="espacio"></div>
       <button id="tema" type="button" aria-label="Cambiar a modo oscuro" title="Modo oscuro">🌙</button>
-      <div class="usuario"><b id="u-nombre"></b><br><span id="u-detalle"></span></div>
-      <button id="salir" class="btn chico" type="button">Cerrar sesión</button>
+      <div class="usuario" hidden><b id="u-nombre"></b><span id="u-detalle"></span></div>
+      <div class="perfil"><button class="perfil-boton" id="perfil-boton" type="button" aria-label="Abrir menú de usuario" aria-haspopup="true" aria-expanded="false"><span class="perfil-avatar" id="perfil-avatar"></span><span aria-hidden="true">▾</span></button><div class="perfil-menu" id="perfil-menu" hidden><strong id="perfil-nombre"></strong><p id="perfil-correo"></p><button id="salir" class="btn chico" type="button">Cerrar sesión</button></div></div>
     </header>
 
     <main>
@@ -1153,6 +1153,7 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
   </form>
 </dialog>
 
+<dialog id="dlg-salir" aria-labelledby="titulo-salir" aria-describedby="mensaje-salir"><div class="dlg-int"><div class="dlg-cab"><h2 id="titulo-salir">¿Cerrar sesión?</h2></div><p id="mensaje-salir">¿Estás seguro de que deseas cerrar tu sesión?</p><div class="dlg-pie"><button class="btn" type="button" id="cancelar-salir">Cancelar</button><button class="btn primario" type="button" id="confirmar-salir">Cerrar sesión</button></div></div></dialog>
 <div id="tip" class="oculto" role="tooltip"></div>
 <div id="aviso-toast" class="oculto" role="status" aria-live="polite"></div>
 
@@ -1355,11 +1356,13 @@ function conGlobo(nodo, texto) {
 
 // ---------- login ----------
 function mostrarPantalla(nombre) {
+  aplicarTema(nombre === "app" && localStorage.getItem("soporte_tema") === "oscuro", false);
   $("vista-login").classList.toggle("oculto", nombre !== "login");
   $("app").classList.toggle("oculto", nombre !== "app");
 }
 
 function cerrarSesion(mensaje) {
+  sessionStorage.removeItem("trilce_perfil_correo_" + PAGINA);
   guardarToken(null);
   clearTimeout(temporizador);
   idsVistos = null;
@@ -1386,6 +1389,7 @@ $("form-login").addEventListener("submit", async (e) => {
     if (!r.ok) throw new Error("No se pudo iniciar sesión. Inténtalo de nuevo.");
     const datos = await r.json();
     if (datos.usuario.rol !== ROL_PAGINA) throw new Error(ADMIN ? "Esta cuenta es de Soporte. Ingresa por la página de Soporte técnico." : "Esta cuenta es de administrador. Ingresa por la página de Administrador.");
+    sessionStorage.setItem("trilce_perfil_correo_" + PAGINA, correo);
     guardarToken(datos.token);
     $("clave").value = "";
     entrarAlPanel(datos.usuario);
@@ -1397,10 +1401,20 @@ $("form-login").addEventListener("submit", async (e) => {
     $("login-espera").classList.add("oculto");
   }
 });
-$("salir").addEventListener("click", () => cerrarSesion(""));
+const perfilBoton = $("perfil-boton"), perfilMenu = $("perfil-menu"), dlgSalir = $("dlg-salir");
+function cerrarMenuPerfil() { perfilMenu.hidden = true; perfilBoton.setAttribute("aria-expanded", "false"); }
+perfilBoton.addEventListener("click", () => { perfilMenu.hidden = !perfilMenu.hidden; perfilBoton.setAttribute("aria-expanded", String(!perfilMenu.hidden)); });
+document.addEventListener("click", e => { if (!e.target.closest(".perfil")) cerrarMenuPerfil(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !perfilMenu.hidden) { cerrarMenuPerfil(); perfilBoton.focus(); } });
+$("salir").addEventListener("click", () => { cerrarMenuPerfil(); dlgSalir.showModal(); });
+$("cancelar-salir").addEventListener("click", () => dlgSalir.close());
+$("confirmar-salir").addEventListener("click", () => { dlgSalir.close(); cerrarSesion(""); });
 
 function entrarAlPanel(usuario) {
   S.usuario = usuario;
+  $("perfil-nombre").textContent = usuario.nombre || "";
+  $("perfil-correo").textContent = usuario.correo || sessionStorage.getItem("trilce_perfil_correo_" + PAGINA) || "";
+  $("perfil-avatar").textContent = (usuario.nombre || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
   const admin = ADMIN || !usuario.sede_id;   // ve todas las sedes
   $("u-nombre").textContent = usuario.nombre;
   $("u-detalle").innerHTML = "";
@@ -2515,6 +2529,27 @@ setInterval(() => {
   #app { grid-template-columns: minmax(0, 252px) minmax(0, 1fr); }
   @media (max-width: 900px) { #app { grid-template-columns: minmax(0, 1fr) !important; } }
   main, #contenido, #contenido > section, .panel, .tabla-wrap, td, th, .sub, h1, h2, h3, p, dd, dt, label { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+</style>
+<style id="ajuste-institucional">
+#app:not(.oculto) { animation:none !important; transform:none !important; }
+:root, #app { --bg:#F5F5F5; --card:#FFFFFF; --input:#FFFFFF; --text:#202020; --ink-strong:#202020; --brand:#FF4D00; --brand-dark:#A63200; --brand-txt:#A63200; --brand-soft:#FFF0EA; --side:#FF4D00; }
+:root[data-tema="oscuro"], :root[data-tema="oscuro"] #app { --bg:#202638; --card:#2C3145; --input:#2C3145; --text:#F1F1F5; --ink-strong:#F1F1F5; --brand:#FF4D00; --brand-dark:#FF966B; --brand-txt:#FFB393; --side:#FF4D00; }
+#menu, :root[data-tema="oscuro"] #menu { background:#FF4D00 !important; border:0 !important; height:100vh; height:100dvh; min-height:0; overflow-y:auto; overflow-x:hidden; align-self:start; }
+#menu::after,.menu-ecuaciones { display:none !important; content:none !important; }
+#menu .nav-item, #menu .nav-grupo, #menu .logo, #menu .logo span, #menu .logo b, #menu .rail-pie, #menu .rail-pie b { color:#fff !important; }
+#menu .nav-item:hover { background:rgba(95,24,0,.25) !important; color:#fff !important; }
+#menu .nav-item[aria-current="page"] { background:#fff !important; color:#9E3000 !important; border-color:#fff !important; }
+#menu .rail-pie { flex-shrink:0; margin-top:auto; border-top:1px solid rgba(255,255,255,.55) !important; padding-top:16px; }
+#menu .logo-foto { filter:none !important; }
+#tema { display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink-strong); cursor:pointer; font-size:20px; }
+#tema:hover,.perfil-boton:hover { background:var(--hover); box-shadow:0 3px 12px rgba(0,0,0,.14); }
+.perfil { position:relative; } .perfil-boton { display:flex; align-items:center; gap:7px; border:0; border-radius:9px; background:transparent; color:var(--ink-strong); padding:5px; cursor:pointer; }
+.perfil-avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:#9E3000; color:#fff; font-weight:700; }
+.perfil-menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; width:min(280px,85vw); padding:14px; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 25px rgba(0,0,0,.2); overflow-wrap:anywhere; }
+.perfil-menu[hidden] { display:none; } .perfil-menu p { margin:4px 0 12px; color:var(--muted); font-size:.82rem; } .perfil-menu #salir { width:100%; }
+#tema:focus-visible,.perfil-boton:focus-visible { outline:3px solid #FF4D00; outline-offset:2px; }
+@media(min-width:901px) { #menu { position:fixed; top:0; left:0; width:252px; z-index:10; } #contenido { grid-column:2; grid-row:1; } }
+@media(max-width:900px) { #menu { position:fixed; top:0; bottom:auto; } }
 </style>
 </body>
 </html>
