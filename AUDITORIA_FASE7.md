@@ -34,9 +34,14 @@ Base: código del workspace y registro `PROGRESO_TRILCE.txt` (publicación Fase 
 
 ## Resumen
 
-Estados iniciales de Fase 7.1: **IMPLEMENTADO 5**, **PARCIAL 8**, **PENDIENTE 5**, **NO VERIFICADO 2** (20 filas). Fase 7.2 implementa localmente A01/A03 en `/admin/catalogo/*`, reutiliza `tipos_equipo`/`tipos_falla`, conserva datos históricos y publica dinámicamente tipos con fallas activas. No hay migración requerida en el esquema disponible. Tipos sin regla de prioridad vigente permanecen desactivados; el control dinámico de reglas queda para F7.3. Ver `PROGRESO_TRILCE.txt` para pruebas y límites. Producción no fue modificada.
+Estados iniciales de Fase 7.1: **IMPLEMENTADO 5**, **PARCIAL 8**, **PENDIENTE 5**, **NO VERIFICADO 2** (20 filas). Fase 7.2 implementa localmente A01/A03 en `/admin/catalogo/*`, reutiliza `tipos_equipo`/`tipos_falla`, conserva datos históricos y publica dinámicamente tipos con fallas activas. La migración 004 es necesaria para persistir estado y orden de los tipos. Tipos sin regla de prioridad vigente permanecen desactivados; el control dinámico de reglas queda para F7.3. Ver `PROGRESO_TRILCE.txt` para pruebas y límites. Producción no fue modificada.
 
 
 ## Validación local posterior
 
 En `trilce_f72_validacion`: permisos 401/403, tipo duplicado 409, bloqueo de falla sin SLA 409, creación/activación/desactivación de falla Monitor y aparición dinámica docente verificados. Siguen pendientes revisión visual completa y flujos QR, inventario, tickets históricos y CRUD integral.
+
+
+## Validación final F7.2
+
+CRUD de tipos y fallas, permisos, duplicados, orden, bloqueo SLA y catálogo docente verificados por API en `trilce_f72_validacion`; QR, inventario, ticket, atención, seguimiento y consulta histórica aprobados. Brave: 360×740, 390×844, 768×1024, 1150×727, 1366×768 y 1920×1080 en ambos temas; sin desbordamiento horizontal ni errores JavaScript. Botón + Falla y mensaje SLA verificados en interfaz. La migración `migrations/004_fase72_catalogo.sql` añade estado y orden del tipo; se aplicó dos veces únicamente en la base aislada. Su aplicación futura requiere revisión del destino y despliegue coordinado; no se aplicó en producción.

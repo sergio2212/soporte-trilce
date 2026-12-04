@@ -640,3 +640,9 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - Flujos CRUD sintéticos, creación integral de ticket/autorización admin vs no admin y revisión visual responsive/temas pendientes de ejercicio UI; no se alteró dataset local. Producción, Neon, push y Render fuera de alcance.
 
 [VALIDACIÓN F7.2 PARCIAL] Base independiente trilce_f72_validacion: corregidos duplicados con respuesta 409, activación de falla sin SLA y creación de falla desde interfaz; validados permisos, creación/activación/desactivación de falla y catálogo dinámico. Pendientes QR, inventario, tickets históricos, CRUD completo y revisión visual.
+
+[FASE 7.2 VALIDACIÓN FINAL]
+- Base separada trilce_f72_validacion; migración 004 aplicada dos veces, sin tocar producción. Estado y orden del tipo son independientes de fallas.
+- API: CRUD, duplicados, permisos, orden, activación y desactivación, bloqueo SLA, catálogo, QR, inventario, reporte, atención, resolución, seguimiento e historial aprobado. PC histórico no se ofrece; consulta histórica disponible.
+- Brave: 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; 12 combinaciones sin desbordamiento horizontal ni errores JS. Botón + Falla y mensaje SLA verificados.
+- Antes de publicación se necesita revisión y aplicación coordinada de migración 004; no hubo push ni despliegue.
