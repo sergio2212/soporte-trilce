@@ -693,3 +693,8 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - Neon reportó 9,338,880 bytes de tamaño PostgreSQL; cuota UI previamente observada: 1.07 GB disponibles (2026-12-03), uso 33.19 MB. Sin cambio de plan.
 - Código compatible con la matriz persistida y snapshots históricos; 8 combinaciones aprobadas ya verificadas en clon aislado. Pruebas y rendimiento locales aprobados existentes reutilizados; sin repetición.
 - Preparado para integrar y push sin force. No se ejecutaron migraciones ni despliegues. Commit final por registrar en esta rama; despliegue manual Render pendiente de operador, mismo commit en los cuatro servicios, backend primero.
+[FASE 7.8 - VALIDACIÓN PRODUCTIVA - 2026-12-04]
+- API salud/DB/catálogo y tres portales HTTP 200; catálogo con Monitor, CPU, Impresora, Proyector e Internet y conteos de fallas 5/7/6/6/5. Tres rutas protegidas GET sin token respondieron 401.
+- HTML publicado de los tres portales coincide por Git blob con dcd8f0b. Favicon falló 404 en cada raíz estática; corregido localmente con href relativo y SVG en cada raíz. Requiere despliegue manual de frontends.
+- Rendimiento normal de /salud/db: 5 solicitudes secuenciales, media 168.6 ms, rango 164–179 ms. Sin carga. Cold start no medido.
+- No se escribieron tickets ni se enviaron OTP. Conteos/hash 50/224 reutilizados de comprobación manual contra respaldo. OTP, QR válido, ticket/SLA/idempotencia, componentes/diagnóstico/solución/evidencia/bitácora y filtros con roles quedan pendientes: faltan cuentas QA autorizadas y buzón de prueba controlado.
