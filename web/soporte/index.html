@@ -859,6 +859,36 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
     #vista-login::after, .topbar::after, #vista-login #login-boton::after { animation: none !important; }
   }
 </style>
+<style id="trilce-visual-system">
+:root { --bg:#F7F5F2; --card:#FFFEFC; --text:#30343A; --ink-strong:#252A30; --muted:#626A73; --brand:#E85D35; --brand-2:#F0784C; --brand-dark:#C94420; --brand-soft:#FCEDE7; --brand-txt:#A93C1C; --line:#E5E0DB; --line-2:#D5CEC6; --input:#FFFEFC; --side:#FFFEFC; --hover:rgba(45,51,58,.07); }
+:root[data-tema="oscuro"] { --bg:#151B24; --card:#202A36; --text:#E5E9EE; --ink-strong:#F7F8FA; --muted:#B8C0CA; --brand:#F0784C; --brand-2:#FF9A70; --brand-dark:#D95E34; --brand-soft:rgba(240,120,76,.16); --brand-txt:#FFAA87; --line:#394554; --line-2:#4A5868; --input:#1A2430; --side:#1B2633; --hover:rgba(255,255,255,.08); color-scheme:dark; }
+#menu { box-sizing:border-box; height:100vh; height:100dvh; min-height:100vh; min-height:100dvh; padding-bottom:max(16px,env(safe-area-inset-bottom)); background:var(--side); border-right:1px solid var(--line); overflow-x:hidden; overflow-y:auto; }
+#menu { background:var(--side) !important; border-right:1px solid var(--line) !important; }
+#menu .menu-ecuaciones { display:none !important; }
+#menu .nav-grupo { color:var(--muted); font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+#menu .nav-item { color:var(--muted); border:1px solid transparent; }
+#menu .nav-item:hover { background:var(--hover); color:var(--ink-strong); }
+#menu .nav-item[aria-current="page"] { background:var(--brand-soft); color:var(--brand-txt); border-color:color-mix(in srgb,var(--brand) 22%,transparent); }
+#menu .rail-pie { margin-top:auto; border-top:1px solid var(--line) !important; color:var(--muted) !important; background:transparent !important; }
+#menu .rail-pie b { color:var(--ink-strong) !important; font-style:normal !important; }
+#vista-login #login-boton { background:var(--brand) !important; box-shadow:none !important; }
+#vista-login #login-boton::after { display:none !important; }
+#fondo-red { display:none !important; }
+#vista-login { background:var(--bg) !important; z-index:1; color-scheme:light; }
+#vista-login::before { border-color:rgba(232,93,53,.12); box-shadow:0 0 0 42px rgba(232,93,53,.025),0 0 0 84px rgba(232,93,53,.015); }
+#vista-login::after { position:absolute; top:0; left:0; height:4px; background:var(--brand); box-shadow:none; animation:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+#vista-login .marca b, #vista-login h1 { color:var(--ink-strong) !important; text-shadow:none; }
+#vista-login .marca span, #vista-login p.sub { color:var(--muted) !important; }
+#vista-login .login-eyebrow { color:var(--brand-txt) !important; }
+#vista-login #form-login.panel { background:var(--card) !important; color:var(--text); border:1px solid var(--line) !important; border-radius:18px; box-shadow:0 18px 48px rgba(35,42,50,.09); -webkit-backdrop-filter:none; backdrop-filter:none; animation:none !important; }
+#vista-login label.campo { color:var(--ink-strong) !important; }
+#vista-login input { background:var(--input) !important; border-color:var(--line-2) !important; color:var(--text) !important; }
+#vista-login input:focus { border-color:var(--brand) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent) !important; }
+#vista-login .ojo { color:var(--muted) !important; }
+:root[data-tema="oscuro"] #vista-login { color-scheme:dark; background:var(--bg) !important; }
+:root[data-tema="oscuro"] #vista-login #form-login.panel { box-shadow:0 18px 48px rgba(0,0,0,.24); }
+@media(max-width:900px){ #menu { min-height:100dvh; } }
+</style>
 </head>
 <body>
 <div id="fondo-red" aria-hidden="true"></div>

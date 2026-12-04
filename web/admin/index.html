@@ -1050,6 +1050,72 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
   }
 </style>
 
+<style id="trilce-visual-system">
+:root { --bg:#F7F5F2; --card:#FFFEFC; --text:#30343A; --ink-strong:#252A30; --muted:#626A73; --brand:#E85D35; --brand-2:#F0784C; --brand-dark:#C94420; --brand-soft:#FCEDE7; --brand-txt:#A93C1C; --line:#E5E0DB; --line-2:#D5CEC6; --input:#FFFEFC; --side:#FFFEFC; --hover:rgba(45,51,58,.07); }
+:root[data-tema="oscuro"] { --bg:#151B24; --card:#202A36; --text:#E5E9EE; --ink-strong:#F7F8FA; --muted:#B8C0CA; --brand:#F0784C; --brand-2:#FF9A70; --brand-dark:#D95E34; --brand-soft:rgba(240,120,76,.16); --brand-txt:#FFAA87; --line:#394554; --line-2:#4A5868; --input:#1A2430; --side:#1B2633; --hover:rgba(255,255,255,.08); color-scheme:dark; }
+#app { --bg:#F7F5F2; --card:#FFFEFC; --side:#FFFEFC; --input:#FFFEFC; --text:#30343A; --ink-strong:#252A30; --muted:#626A73; --brand:#E85D35; --brand-dark:#C94420; --brand-soft:#FCEDE7; --brand-txt:#A93C1C; --line:#E5E0DB; --line-2:#D5CEC6; --hover:rgba(45,51,58,.07); }
+:root[data-tema="oscuro"] #app { --bg:#151B24; --card:#202A36; --side:#1B2633; --input:#1A2430; --text:#E5E9EE; --ink-strong:#F7F8FA; --muted:#B8C0CA; --brand:#F0784C; --brand-2:#FF9A70; --brand-dark:#D95E34; --brand-soft:rgba(240,120,76,.16); --brand-txt:#FFAA87; --line:#394554; --line-2:#4A5868; --hover:rgba(255,255,255,.08); color-scheme:dark; }
+#menu { box-sizing:border-box; height:100vh; height:100dvh; min-height:100vh; min-height:100dvh; padding-bottom:max(16px,env(safe-area-inset-bottom)); background:var(--side); border-right:1px solid var(--line); overflow-x:hidden; overflow-y:auto; }
+#menu::after { content:none !important; display:none !important; }
+#menu .nav-grupo { color:var(--muted); font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+#menu .nav-item { color:var(--muted); border:1px solid transparent; }
+#menu .nav-item:hover { background:var(--hover); color:var(--ink-strong); }
+#menu .nav-item[aria-current="page"] { background:var(--brand-soft); color:var(--brand-txt); border-color:color-mix(in srgb,var(--brand) 22%,transparent); }
+#menu .rail-pie { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); background:transparent; }
+#menu .rail-pie b { color:var(--ink-strong); }
+#fondo-aves { display:none !important; }
+#vista-login { background:var(--bg) !important; z-index:1; color-scheme:light; }
+#vista-login::before { border-color:rgba(232,93,53,.12); box-shadow:0 0 0 42px rgba(232,93,53,.025),0 0 0 84px rgba(232,93,53,.015); }
+#vista-login::after { position:absolute; top:0; left:0; height:4px; background:var(--brand); box-shadow:none; animation:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+#vista-login .marca b, #vista-login h1 { color:var(--ink-strong) !important; text-shadow:none; }
+#vista-login .marca span, #vista-login p.sub { color:var(--muted) !important; }
+#vista-login .login-eyebrow { color:var(--brand-txt) !important; }
+#vista-login .marca .marca-icono { background:#243346 !important; border:1px solid var(--brand) !important; border-radius:12px; box-shadow:none !important; }
+:root[data-tema="oscuro"] #vista-login .marca .marca-icono { background:#101923 !important; }
+#vista-login #form-login.panel { background:var(--card) !important; color:var(--text); border:1px solid var(--line) !important; border-radius:18px; box-shadow:0 18px 48px rgba(35,42,50,.09); -webkit-backdrop-filter:none; backdrop-filter:none; animation:none !important; }
+#vista-login label.campo { color:var(--ink-strong) !important; }
+#vista-login input { background:var(--input) !important; border-color:var(--line-2) !important; color:var(--text) !important; }
+#vista-login input:focus { border-color:var(--brand) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent) !important; }
+#vista-login .ojo { color:var(--muted) !important; }
+:root[data-tema="oscuro"] #vista-login { color-scheme:dark; background:var(--bg) !important; }
+:root[data-tema="oscuro"] #vista-login #form-login.panel { box-shadow:0 18px 48px rgba(0,0,0,.24); }
+#v-catalogo > .caja { padding:clamp(18px,2.4vw,28px); border-radius:18px; background:var(--card); }
+#v-catalogo > .caja > h2 { margin-bottom:6px; color:var(--ink-strong); }
+#cat-buscar { max-width:560px; }
+#cat-lista { display:grid; gap:14px; margin-top:14px; }
+#cat-lista > .caja { margin:0 !important; padding:clamp(16px,2vw,24px); border-radius:16px; border-left:3px solid var(--brand); background:var(--card); }
+#cat-lista .cabecera { align-items:center; gap:14px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+#cat-lista .cabecera > div:first-child { color:var(--ink-strong); font-weight:700; font-size:1.05rem; }
+.catalogo-tipo-titulo { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.catalogo-tipo-titulo strong { color:var(--ink-strong); }
+.catalogo-estado { flex:0 0 auto !important; padding:4px 9px; border-radius:999px; font-size:.72rem; font-weight:750; line-height:1.25; }
+.catalogo-estado.activo { color:#276344 !important; background:#E5F2E9; }
+.catalogo-estado.inactivo { color:#5D6670 !important; background:#EBEEF1; }
+:root[data-tema="oscuro"] .catalogo-estado.activo { color:#A8D9B8 !important; background:rgba(95,170,120,.17); }
+:root[data-tema="oscuro"] .catalogo-estado.inactivo { color:#C3CBD3 !important; background:rgba(255,255,255,.09); }
+#cat-lista .acciones { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#cat-lista .catalogo-falla { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:8px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--bg) 65%,var(--card)); }
+#cat-lista .catalogo-falla > span { flex:1 1 220px; min-width:0; color:var(--text); }
+#cat-lista .catalogo-falla button { min-height:36px; }
+#cat-lista .chip, #cat-lista .estado { font-weight:700; }
+#sla-lista.sla-matriz { display:grid; gap:8px; margin-top:18px; }
+.sla-matriz-head, .sla-matriz-row { display:grid; grid-template-columns:minmax(125px,.72fr) repeat(2,minmax(0,1fr)); gap:10px; align-items:stretch; }
+.sla-matriz-head { padding:0 12px 4px; color:var(--muted); font-size:.76rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.sla-matriz-row { padding:10px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+.sla-prioridad { display:flex; align-items:center; margin:0; padding:12px; border-radius:10px; font-size:.92rem; text-transform:capitalize; }
+.sla-critica { color:#A33E37; background:#F8E8E6; } .sla-alta { color:#A84928; background:#FCECE5; } .sla-media { color:#805E20; background:#F5F0E1; } .sla-baja { color:#536477; background:#EAF0F4; }
+:root[data-tema="oscuro"] .sla-critica { color:#F0A19B; background:rgba(222,103,95,.14); } :root[data-tema="oscuro"] .sla-alta { color:#FFAA87; background:rgba(240,120,76,.16); } :root[data-tema="oscuro"] .sla-media { color:#E5C77F; background:rgba(209,174,93,.14); } :root[data-tema="oscuro"] .sla-baja { color:#B4CADB; background:rgba(114,156,190,.15); }
+.sla-celda { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; min-width:0; padding:10px; border:1px solid var(--line); border-radius:11px; background:var(--bg); }
+.sla-resultado { grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding-bottom:7px; border-bottom:1px solid var(--line); color:var(--ink-strong); }
+.sla-resultado strong { font-size:.92rem; text-transform:capitalize; } .sla-resultado span { color:var(--brand-txt); font-size:1.03rem; font-weight:750; white-space:nowrap; }
+.sla-celda select { grid-column:1/-1; min-width:0; width:100%; } .sla-celda input { min-width:0; width:100%; }
+.sla-celda .btn { grid-column:1/-1; justify-self:end; }
+.sla-incompleto { grid-column:1/-1; color:var(--muted); }
+#v-catalogo .campo { margin-top:20px; }
+:focus-visible { outline:3px solid color-mix(in srgb,var(--brand) 72%,white); outline-offset:2px; }
+@media(max-width:700px){ .sla-matriz-head { display:none; } .sla-matriz-row { grid-template-columns:1fr; } .sla-prioridad { padding:10px 12px; } .sla-celda { grid-template-columns:minmax(0,1fr) auto; } #cat-lista .cabecera { align-items:flex-start; flex-direction:column; } #cat-lista .acciones { width:100%; } }
+@media(max-width:390px){ #cat-lista .acciones > * { max-width:100%; } .sla-celda { padding:8px; gap:7px; } }
+</style>
 </head>
 <body>
 
@@ -2021,15 +2087,23 @@ function pintarMensajes() {
 // ACTIVOS TECNOLÓGICOS
 // ============================================================
 async function cargarMatrizSLA() {
-  const root=$("sla-lista"); root.replaceChildren();
+  const root=$("sla-lista"); root.replaceChildren(); root.classList.add("sla-matriz");
   try {
     const r=await api("/admin/sla"); if(!r.ok) throw new Error("No se pudo cargar la matriz SLA");
     const {matriz}=await r.json();
-    for(const item of matriz){
-      const fila=el("div","catalogo-falla"); const etiqueta=el("span",null,item.prioridad_base+" · "+(item.en_clase?"En clase":"Fuera de clase")); fila.append(etiqueta);
-      const prioridad=document.createElement("select"); prioridad.setAttribute("aria-label","Prioridad resultante "+etiqueta.textContent); prioridad.style.width="auto"; prioridad.append(new Option("Sin configurar","")); for(const v of ["critica","alta","media","baja"]) prioridad.append(new Option(v,v)); prioridad.value=item.prioridad_resultante||"";
-      const minutos=document.createElement("input"); minutos.type="number"; minutos.min="1"; minutos.max="525600"; minutos.value=item.minutos??""; minutos.placeholder="Minutos"; minutos.setAttribute("aria-label","Minutos "+etiqueta.textContent); minutos.style.width="110px";
-      const guardar=el("button","btn chico","Guardar"); guardar.type="button"; guardar.onclick=async()=>{if(!prioridad.value||!minutos.reportValidity()||!minutos.value){toast("Indica prioridad y minutos positivos.");return;}const res=await api("/admin/sla",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({prioridad_base:item.prioridad_base,en_clase:item.en_clase,prioridad_resultante:prioridad.value,minutos:Number(minutos.value)})});if(!res.ok){toast("No se pudo guardar el SLA.");return;}toast("SLA guardado.");cargarMatrizSLA();}; fila.append(prioridad,minutos,guardar);root.append(fila);
+    const encabezado=el("div","sla-matriz-head"); encabezado.append(el("strong",null,"Prioridad base"),el("strong",null,"En clase"),el("strong",null,"Fuera de clase")); root.append(encabezado);
+    for(const base of ["critica","alta","media","baja"]){
+      const fila=el("section","sla-matriz-row"); fila.append(el("h3","sla-prioridad sla-"+base,base.charAt(0).toUpperCase()+base.slice(1)));
+      for(const enClase of [true,false]){
+        const item=matriz.find(x=>x.prioridad_base===base&&Boolean(x.en_clase)===enClase); const celda=el("div","sla-celda");
+        if(!item){celda.append(el("span","sla-incompleto","Sin configurar")); fila.append(celda); continue;}
+        const prioridad=document.createElement("select"); prioridad.setAttribute("aria-label","Prioridad resultante para "+base+" "+(enClase?"en clase":"fuera de clase")); prioridad.append(new Option("Sin configurar","")); for(const v of ["critica","alta","media","baja"]) prioridad.append(new Option(v.charAt(0).toUpperCase()+v.slice(1),v)); prioridad.value=item.prioridad_resultante||"";
+        const minutos=document.createElement("input"); minutos.type="number"; minutos.min="1"; minutos.max="525600"; minutos.value=item.minutos??""; minutos.placeholder="Minutos"; minutos.setAttribute("aria-label","Plazo en minutos para "+base+" "+(enClase?"en clase":"fuera de clase"));
+        const resultado=el("div","sla-resultado"); const mostrar=()=>{resultado.replaceChildren(el("strong",null,prioridad.options[prioridad.selectedIndex]?.text||"Sin prioridad"),el("span",null,(minutos.value||"—")+" min"));}; prioridad.addEventListener("change",mostrar); minutos.addEventListener("input",mostrar); mostrar();
+        const guardar=el("button","btn chico","Guardar"); guardar.type="button"; guardar.onclick=async()=>{if(!prioridad.value||!minutos.reportValidity()||!minutos.value){toast("Indica prioridad y minutos positivos.");return;}const res=await api("/admin/sla",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({prioridad_base:item.prioridad_base,en_clase:item.en_clase,prioridad_resultante:prioridad.value,minutos:Number(minutos.value)})});if(!res.ok){toast("No se pudo guardar el SLA.");return;}toast("SLA guardado.");cargarMatrizSLA();};
+        celda.append(resultado,prioridad,minutos,guardar); fila.append(celda);
+      }
+      root.append(fila);
     }
   } catch(e){root.textContent=e.message;}
 }
@@ -2044,13 +2118,13 @@ function pintarCatalogoTipos(tipos) {
   const root=$("cat-lista"); root.replaceChildren(); if(!tipos.length) root.append(el("p","vacio","No hay tipos que coincidan con la búsqueda."));
   for(const t of tipos){
     const caja=el("article","caja"); caja.style.marginBottom="14px";
-    const head=el("div","cabecera"); head.append(el("div",null,t.nombre+(t.activo?" · Activo":" · Inactivo")));
+    const head=el("div","cabecera"); const tituloTipo=el("div","catalogo-tipo-titulo"); tituloTipo.append(el("strong",null,t.nombre),el("span","catalogo-estado "+(t.activo?"activo":"inactivo"),t.activo?"Activo":"Inactivo")); head.append(tituloTipo);
     const acciones=el("div","acciones");
     const edit=el("button","btn chico","Editar tipo"); edit.type="button"; edit.onclick=async()=>{const nombre=prompt("Nombre del tipo",t.nombre);if(nombre===null)return;const orden=Number(prompt("Orden",t.orden)||0);const r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre,orden,activo:t.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();}; acciones.append(edit);
     const prioridad=document.createElement("select"); prioridad.setAttribute("aria-label","Prioridad base de "+t.nombre); prioridad.append(new Option("Sin prioridad", "")); for(const v of ["critica","alta","media","baja"]) prioridad.append(new Option(v.charAt(0).toUpperCase()+v.slice(1),v)); prioridad.value=t.prioridad_base||""; prioridad.style.width="auto"; prioridad.onchange=async()=>{if(!prioridad.value)return;const r=await api(`/admin/catalogo/tipos/${t.id}/prioridad`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({prioridad_base:prioridad.value})});if(!r.ok){toast((await r.json()).detail||"Error");prioridad.value=t.prioridad_base||"";}else cargarCatalogoTipos();}; acciones.append(prioridad);
     const toggle=el("button","btn chico",t.activo?"Desactivar":"Activar");toggle.type="button";toggle.onclick=async()=>{let r;if(t.activo)r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"DELETE"});else r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre:t.nombre,orden:t.orden,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(toggle);
     const add=el("button","btn chico","+ Falla");add.type="button";add.onclick=async()=>{const descripcion=prompt("Descripción de la falla");if(!descripcion)return;const r=await api("/admin/catalogo/fallas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden:Math.max(0,...t.fallas.map(f=>f.orden))+1,activo:false})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(add);head.append(acciones);caja.append(head);
-    for(const f of t.fallas){const fila=el("div","catalogo-falla");fila.append(el("span",null,`${f.orden}. ${f.descripcion}${f.es_otro?" · Otro":""}${f.activo?"":" · inactiva"}`));const editF=el("button","btn chico","Editar");editF.type="button";editF.onclick=async()=>{const descripcion=prompt("Descripción",f.descripcion);if(descripcion===null)return;const orden=Number(prompt("Orden",f.orden)||0);const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden,es_otro:f.es_otro,activo:f.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};fila.append(editF);const b=el("button","btn chico",f.activo?"Desactivar":"Activar");b.type="button";b.onclick=async()=>{if(f.activo){const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"DELETE"});if(!r.ok)return toast("No se pudo desactivar");}else{const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion:f.descripcion,orden:f.orden,es_otro:f.es_otro,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");}cargarCatalogoTipos();};fila.append(b);caja.append(fila);}
+    for(const f of t.fallas){const fila=el("div","catalogo-falla");const textoFalla=el("span",null,`${f.orden}. ${f.descripcion}${f.es_otro?" \u00b7 Otro":""}`);const estadoFalla=el("span","catalogo-estado "+(f.activo?"activo":"inactivo"),f.activo?"Activa":"Inactiva");fila.append(textoFalla,estadoFalla);const editF=el("button","btn chico","Editar");editF.type="button";editF.onclick=async()=>{const descripcion=prompt("Descripción",f.descripcion);if(descripcion===null)return;const orden=Number(prompt("Orden",f.orden)||0);const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden,es_otro:f.es_otro,activo:f.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};fila.append(editF);const b=el("button","btn chico",f.activo?"Desactivar":"Activar");b.type="button";b.onclick=async()=>{if(f.activo){const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"DELETE"});if(!r.ok)return toast("No se pudo desactivar");}else{const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion:f.descripcion,orden:f.orden,es_otro:f.es_otro,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");}cargarCatalogoTipos();};fila.append(b);caja.append(fila);}
     const comp=el("div","componentes-lista");const cabComp=el("div","catalogo-falla");const titulo=el("strong",null,"Componentes técnicos");cabComp.append(titulo);const agregar=el("button","btn chico","+ Componente");agregar.type="button";agregar.onclick=async()=>{const nombre=prompt("Nombre del componente");if(!nombre)return;const r=await api("/admin/componentes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,nombre,orden:0,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};cabComp.append(agregar);comp.append(cabComp);caja.append(comp);
     api("/soporte/componentes?tipo_equipo_id="+t.id+"&todos=true").then(r=>r.ok?r.json():Promise.reject()).then(d=>{for(const c of d.componentes){const linea=el("div","catalogo-falla");linea.append(el("span",null,c.nombre+(c.activo?"":" · inactivo")+" · orden "+c.orden));const editar=el("button","btn chico","Editar");editar.type="button";editar.onclick=async()=>{const nombre=prompt("Nombre",c.nombre);if(nombre===null)return;const orden=Number(prompt("Orden",c.orden));const r=await api("/admin/componentes/"+c.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,nombre,orden,activo:c.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};const alternar=el("button","btn chico",c.activo?"Desactivar":"Activar");alternar.type="button";alternar.onclick=async()=>{const r=await api("/admin/componentes/"+c.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,nombre:c.nombre,orden:c.orden,activo:!c.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};linea.append(editar,alternar);comp.append(linea);}}).catch(()=>toast("No se pudieron cargar los componentes."));
     root.append(caja);

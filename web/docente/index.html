@@ -555,6 +555,17 @@ html[data-theme="dark"] #mr-lista .badge-estado.resuelto { background:#18382d; b
 @media (min-width:960px) { main { max-width:600px; min-height:0; padding:64px 24px 120px; } .banda { position:relative; } }
 </style>
 <link rel="stylesheet" href="encabezado.css">
+<style id="trilce-visual-system">
+:root { --bg:#F7F5F2; --surface:#FFFEFC; --ink:#292C30; --muted:#656B72; --brand:#E85D35; --brand-dark:#C94420; --brand-strong:#C94420; --brand-soft:#FCEDE7; --line:#E5E0DB; --radius:12px; }
+html[data-theme="dark"] { --bg:#151B24; --surface:#202A36; --ink:#F4F5F7; --muted:#B8C0CA; --brand:#F0784C; --brand-dark:#FF9A70; --brand-strong:#F0784C; --brand-soft:rgba(240,120,76,.16); --line:#394554; color-scheme:dark; }
+body { background:var(--bg); color:var(--ink); }
+.banda, html[data-theme="dark"] .banda { background:var(--surface); color:var(--ink); border-bottom:1px solid var(--line); }
+.bloque, html[data-theme="dark"] .bloque, .panel-tarjeta, .panel-kpi { background:var(--surface); color:var(--ink); border-color:var(--line); border-radius:var(--radius); }
+button.principal { background:var(--brand); border-color:var(--brand); color:#fff; }
+button.principal:hover { background:var(--brand-dark); }
+.panel-icono { background:var(--brand-soft); color:var(--brand-dark); border-radius:12px; }
+.tema-toggle { color:var(--ink); }
+</style>
 </head>
 <body>
 <!-- Splash: se ve solo si no hay sesión activa -->
