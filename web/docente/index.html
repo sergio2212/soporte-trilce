@@ -5,7 +5,7 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FFFFFF">
-<script>try { var _t = localStorage.getItem("tema_visual"); if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<script>document.documentElement.setAttribute("data-theme","light");document.documentElement.removeAttribute("data-autenticado");</script>
 <title>Reportar un problema · Soporte Trilce</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -566,6 +566,7 @@ button.principal:hover { background:var(--brand-dark); }
 .panel-icono { background:var(--brand-soft); color:var(--brand-dark); border-radius:12px; }
 .tema-toggle { color:var(--ink); }
 </style>
+<style>html:not([data-autenticado="true"]) #encabezado-docente .tema-toggle{display:none!important;}</style>
 </head>
 <body>
 <!-- Splash: se ve solo si no hay sesión activa -->
@@ -1156,6 +1157,7 @@ function guardarIdentidad(correo, listo, token, recordar = null) {
   } catch (_) {}
 }
 function cerrarSesion(irAInicio = true) {
+  window.TrilceEncabezado?.ocultar();
   cancelarConsultasActivas();
   guardarIdentidad(null, false, null, false);
   claveEnvioActual = null;
@@ -2238,7 +2240,7 @@ function impedirScrollFondo(e) {
 function impedirTeclasScrollFondo(e) {
   const modal = document.querySelector("dialog.modal-dialog[open]");
   if (!modal) return;
-  if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.key) && !modal.contains(e.target)) {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " ", "Spacebar"].includes(e.key) && !modal.contains(e.target)) {
     e.preventDefault();
   }
 }

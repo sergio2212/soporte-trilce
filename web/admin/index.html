@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.dataset.theme="light";document.documentElement.removeAttribute("data-tema");document.documentElement.dataset.loginClaro="true";</script>
 <meta name="theme-color" content="#c4510e">
 <title>Administrador · Soporte Trilce</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1412,16 +1413,18 @@ const VISTAS = {
 // ---------- modo oscuro: botón luna / sol junto al perfil ----------
 function aplicarTema(oscuro, guardar) {
   if (oscuro) document.documentElement.setAttribute("data-tema", "oscuro"); else document.documentElement.removeAttribute("data-tema");
+  document.documentElement.dataset.theme = oscuro ? "dark" : "light";
   const b = $("tema-toggle");
   if (!b) return;
   b.innerHTML = '<svg class="tema-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="tema-sol" style="overflow:visible"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.93 4.93l1.42 1.42 M17.65 17.65l1.42 1.42 M4.93 19.07l1.42-1.42 M17.65 6.35l1.42-1.42"/></svg>';
   b.setAttribute("aria-label", oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+  b.setAttribute("aria-pressed", String(oscuro));
   b.title = oscuro ? "Modo claro" : "Modo oscuro";
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = oscuro ? "#17120f" : "#c4510e";
-  if (guardar) { try { localStorage.setItem("soporte_tema", oscuro ? "oscuro" : "claro"); } catch (_) {} if (typeof pintarVista === "function") pintarVista(); }
+  if (guardar) { try { localStorage.setItem("soporte_tema", oscuro ? "oscuro" : "claro"); localStorage.setItem("tema_visual", oscuro ? "dark" : "light"); } catch (_) {} if (typeof pintarVista === "function") pintarVista(); }
 }
 aplicarTema(document.documentElement.getAttribute("data-tema") === "oscuro", false);
-$("tema-toggle")?.addEventListener("click", () => aplicarTema(document.documentElement.getAttribute("data-tema") !== "oscuro", true));
+document.addEventListener("trilce:cambio-tema", (e) => aplicarTema(e.detail?.tema === "dark", true));
 document.querySelectorAll(".nom-pagina").forEach((n) => { n.textContent = ADMIN ? "Administrador" : "Soporte técnico"; });
 $("login-titulo").textContent = ADMIN ? "Ingresa como administrador" : "Ingresa a la mesa de ayuda";
 $("login-sub").textContent = ADMIN ? "Aquí observas el servicio, creas usuarios y envías mensajes a Soporte." : "Usa la cuenta que te dio el administrador.";
@@ -1577,9 +1580,18 @@ function conGlobo(nodo, texto) {
 
 // ---------- login ----------
 function mostrarPantalla(nombre) {
-  $("vista-login").classList.toggle("oculto", nombre !== "login");
-  $("app").classList.toggle("oculto", nombre !== "app");
-  if (window.cabeceraTrilce) { if (nombre === "login") { window.cabeceraTrilce.ocultar(); document.documentElement.dataset.theme="light"; } else { const oscuro=localStorage.getItem("soporte_tema")==="oscuro"||localStorage.getItem("tema_visual")==="dark"; document.documentElement.dataset.theme=oscuro?"dark":"light"; } }
+  const esLogin = nombre === "login";
+  if (esLogin) {
+    aplicarTema(false, false);
+    window.cabeceraTrilce?.setTema("light");
+    window.cabeceraTrilce?.ocultar();
+  } else {
+    const oscuro = localStorage.getItem("soporte_tema") === "oscuro" || localStorage.getItem("tema_visual") === "dark";
+    aplicarTema(oscuro, false);
+    window.cabeceraTrilce?.setTema(oscuro ? "dark" : "light");
+  }
+  $("vista-login").classList.toggle("oculto", !esLogin);
+  $("app").classList.toggle("oculto", esLogin);
 }
 
 function cerrarSesion(mensaje) {
