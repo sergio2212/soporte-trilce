@@ -1119,7 +1119,6 @@ const ETQ_ROL = { admin: "Administrador", tecnico: "Soporte", tecnico_campo: "T�
 const ETQ_ESTADO = { nuevo: "Pendiente", en_atencion: "En atención", en_camino: "En camino", solucionando: "En camino", resuelto: "Resuelto" };
 const ESTADOS_EN_PROCESO = ["en_atencion", "en_camino", "solucionando"];
 const ETQ_PRIO = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baja" };
-const PLAZO_MIN = { critica: 15, alta: 15, media: 30, baja: 50 };
 const ADMIN = PAGINA === "admin";
 const ROL_PAGINA = ADMIN ? "admin" : "tecnico";
 const MENU = ADMIN ? ["panel", "tickets", "docentes", "sedes", "encuestas", "activos", "reportes", "mensajes", "config"] : ["tickets", "docentes", "encuestas", "mensajes", "config"];
@@ -1590,7 +1589,7 @@ function pintarDialogoTicket() {
   frag.append(cab);
 
   const chips = el("div"); chips.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
-  chips.append(chip(t.prioridad, "Prioridad " + ETQ_PRIO[t.prioridad].toLowerCase() + " · plazo " + (PLAZO_MIN[t.prioridad] || "") + " min"), chip(t.estado, ETQ_ESTADO[t.estado]));
+  chips.append(chip(t.prioridad, "Prioridad " + ETQ_PRIO[t.prioridad].toLowerCase() + (t.sla_minutos ? " · plazo " + t.sla_minutos + " min" : "")), chip(t.estado, ETQ_ESTADO[t.estado]));
   if (ADMIN && t.atendido_tarde) chips.append(chip("tarde", "Atendido tarde"));
   frag.append(chips);
 

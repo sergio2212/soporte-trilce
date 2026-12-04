@@ -646,3 +646,10 @@ Repositorio remoto: origin -> https://github.com/sergio2212/soporte-trilce.git
 - API: CRUD, duplicados, permisos, orden, activación y desactivación, bloqueo SLA, catálogo, QR, inventario, reporte, atención, resolución, seguimiento e historial aprobado. PC histórico no se ofrece; consulta histórica disponible.
 - Brave: 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; 12 combinaciones sin desbordamiento horizontal ni errores JS. Botón + Falla y mensaje SLA verificados.
 - Antes de publicación se necesita revisión y aplicación coordinada de migración 004; no hubo push ni despliegue.
+
+[FASE 7.3 - MOTOR PRIORIDAD Y SLA]
+- Rama codex/fase-7-3-sla; migración 005 posterior a 004, ejecutada dos veces solo en base aislada y verificada en instalación inicial separada.
+- Prioridad base administrable por tipo y matriz 4x2 persistente con prioridad resultante, minutos positivos y versión. Se conservan las excepciones CPU existentes hasta que el administrador configure explícitamente esa prioridad base.
+- Snapshot por ticket: prioridad base y resultante, urgencia, minutos, versión y plazo. Tickets anteriores preservan sus datos sin reconstruir información no disponible. API docente no expone prioridad ni SLA.
+- Se probaron ocho combinaciones con tiempos sintéticos, permisos, rechazo de valores inválidos, persistencia y snapshot inalterado tras modificar matriz; nuevo tipo, configuración, reporte, QR, inventario, atención y seguimiento. Interfaz admin probada con Brave en 360x740, 390x844, 768x1024, 1150x727, 1366x768 y 1920x1080, claro y oscuro; edición de matriz y creación de tipo en UI aprobadas.
+- Prioridad alta queda sin tiempos hasta aprobación; se bloquea la activación con SLA incompleto. Antes de publicación se requiere revisar y aplicar migraciones 004/005 y acordar esos valores. Sin push ni cambios en producción.

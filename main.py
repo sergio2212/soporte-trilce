@@ -37,15 +37,8 @@ if DOMINIOS_DOCENTES and "ucss.pe" not in DOMINIOS_DOCENTES:
     DOMINIOS_DOCENTES.append("ucss.pe")          # correo institucional
 
 # ------------------------------------------------------------------
-# SLA (definido por el profesor)
-#   Prioridad según el equipo con falla: PC = crítica, Proyector = media, Impresora = baja
-#   (Internet y Monitor, que no se definieron, quedan en media).
-#   Si el docente NO está en clase, la prioridad baja un nivel.
-#   Plazo de atención: crítica 15 min, media 30 min, baja 50 min.
+# Prioridades y plazos se almacenan en el catálogo y la matriz SLA.
 # ------------------------------------------------------------------
-PLAZOS_SLA_MIN = {"critica": 15, "media": 30, "baja": 50}
-PRIORIDAD_POR_EQUIPO = {"pc": "critica", "proyector": "media", "impresora": "baja"}
-BAJAR_PRIORIDAD = {"critica": "media", "media": "baja", "baja": "baja"}
 
 app = FastAPI(title="Soporte Trilce")
 app.add_middleware(
@@ -99,22 +92,15 @@ def notificar_estado(ticket_id: int):
 
 
 def calcular_prioridad(cur, tipo_falla_id: int, en_clase: bool):
-    """Devuelve (prioridad, plazo_en_minutos) según el SLA."""
-    cur.execute(
-        "SELECT te.nombre, f.descripcion FROM tipos_falla f JOIN tipos_equipo te ON te.id = f.tipo_equipo_id WHERE f.id = %s",
-        (tipo_falla_id,),
-    )
-    fila = cur.fetchone()
-    nombre_tipo = (fila["nombre"] if fila else "").strip().lower()
-    if nombre_tipo not in PRIORIDAD_POR_EQUIPO and nombre_tipo != "monitor" and nombre_tipo != "cpu" and nombre_tipo != "internet":
-        raise HTTPException(status_code=409, detail="Tipo sin regla de prioridad configurada")
-    prioridad = PRIORIDAD_POR_EQUIPO.get(nombre_tipo, "media")
-    if fila and nombre_tipo == "cpu":
-        # Solo las fallas que impiden operar la unidad se equiparan a la PC histórica.
-        prioridad = "critica" if fila["descripcion"].strip().lower() in {"no enciende", "se apaga inesperadamente"} else "media"
-    if not en_clase:
-        prioridad = BAJAR_PRIORIDAD[prioridad]
-    return prioridad, PLAZOS_SLA_MIN[prioridad]
+    cur.execute("""SELECT COALESCE(f.prioridad_excepcion,t.prioridad_base) AS base,
+                          m.prioridad_resultante,m.minutos,m.version
+                   FROM tipos_falla f JOIN tipos_equipo t ON t.id=f.tipo_equipo_id
+                   LEFT JOIN matriz_sla m ON m.prioridad_base=COALESCE(f.prioridad_excepcion,t.prioridad_base) AND m.en_clase=%s
+                   WHERE f.id=%s FOR SHARE OF f,t""",(en_clase,tipo_falla_id))
+    fila=cur.fetchone()
+    if not fila or not fila['base'] or not fila['prioridad_resultante'] or not fila['minutos']:
+        raise HTTPException(status_code=409,detail="El tipo no tiene prioridad y SLA completos para esta urgencia")
+    return fila
 
 
 # ------------------------------------------------------------------
@@ -271,11 +257,65 @@ def _validar_orden_falla(cur, tipo_id, orden, except_id=None):
     cur.execute("SELECT id FROM tipos_falla WHERE tipo_equipo_id=%s AND orden=%s AND activo" + (" AND id<>%s" if except_id else ""), (tipo_id,orden,except_id) if except_id else (tipo_id,orden))
     if cur.fetchone(): raise HTTPException(409,"Ya existe una falla activa con ese orden")
 
+PRIORIDADES = ("critica", "alta", "media", "baja")
+
+def _validar_tipo_sla(cur,tipo_id):
+    cur.execute("SELECT prioridad_base FROM tipos_equipo WHERE id=%s",(tipo_id,))
+    fila=cur.fetchone()
+    if not fila: raise HTTPException(404,"Tipo no encontrado")
+    if not fila['prioridad_base']: raise HTTPException(409,"Asigna una prioridad al tipo antes de habilitarlo")
+    cur.execute("""SELECT DISTINCT COALESCE(f.prioridad_excepcion,t.prioridad_base) AS base
+                   FROM tipos_equipo t LEFT JOIN tipos_falla f ON f.tipo_equipo_id=t.id AND f.activo
+                   WHERE t.id=%s""",(tipo_id,))
+    bases={x['base'] for x in cur.fetchall()} | {fila['prioridad_base']}
+    cur.execute("SELECT prioridad_base,count(*) AS n FROM matriz_sla WHERE prioridad_base=ANY(%s) AND minutos>0 AND prioridad_resultante IS NOT NULL GROUP BY prioridad_base",(list(bases),))
+    if {x['prioridad_base'] for x in cur.fetchall() if x['n']==2} != bases:
+        raise HTTPException(409,"Configura los dos tiempos SLA de la prioridad antes de habilitar el tipo")
+    cur.execute("SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo",(tipo_id,))
+    if not cur.fetchone(): raise HTTPException(409,"Agrega una falla activa antes de habilitar el tipo")
+
+class PrioridadTipo(BaseModel):
+    prioridad_base: Literal['critica','alta','media','baja']
+
+class FilaSLA(BaseModel):
+    prioridad_base: Literal['critica','alta','media','baja']
+    en_clase: bool
+    prioridad_resultante: Literal['critica','alta','media','baja']
+    minutos: int = Field(gt=0,le=525600)
+
+@app.get('/admin/sla')
+def obtener_sla(cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred))
+        cur.execute("SELECT prioridad_base,en_clase,prioridad_resultante,minutos,version FROM matriz_sla ORDER BY CASE prioridad_base WHEN 'critica' THEN 1 WHEN 'alta' THEN 2 WHEN 'media' THEN 3 ELSE 4 END,en_clase DESC")
+        return {'matriz':cur.fetchall()}
+
+@app.put('/admin/sla')
+def actualizar_sla(datos:FilaSLA,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred))
+        cur.execute("UPDATE matriz_sla SET prioridad_resultante=%s,minutos=%s,version=version+1 WHERE prioridad_base=%s AND en_clase=%s RETURNING version",(datos.prioridad_resultante,datos.minutos,datos.prioridad_base,datos.en_clase))
+        fila=cur.fetchone()
+        if not fila: raise HTTPException(404,"Combinación SLA no encontrada")
+        return fila
+
+@app.put('/admin/catalogo/tipos/{tipo_id}/prioridad')
+def actualizar_prioridad_tipo(tipo_id:int,datos:PrioridadTipo,cred:Optional[HTTPAuthorizationCredentials]=Depends(bearer)):
+    with conexion() as conn, conn.cursor() as cur:
+        exigir_admin(autenticar(cur,cred))
+        cur.execute("UPDATE tipos_equipo SET prioridad_base=%s WHERE id=%s RETURNING activo",(datos.prioridad_base,tipo_id))
+        fila=cur.fetchone()
+        if not fila: raise HTTPException(404,"Tipo no encontrado")
+        # La configuración explícita del tipo reemplaza excepciones heredadas de la transición.
+        cur.execute("UPDATE tipos_falla SET prioridad_excepcion=NULL WHERE tipo_equipo_id=%s",(tipo_id,))
+        if fila['activo']: _validar_tipo_sla(cur,tipo_id)
+        return {'id':tipo_id,'prioridad_base':datos.prioridad_base}
+
 @app.get("/admin/catalogo/tipos")
 def admin_catalogo(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
     with conexion() as conn, conn.cursor() as cur:
         exigir_admin(autenticar(cur, cred))
-        cur.execute("SELECT t.id,t.nombre,t.orden,t.activo, COALESCE(json_agg(json_build_object('id',f.id,'descripcion',f.descripcion,'es_otro',f.es_otro,'orden',f.orden,'activo',f.activo) ORDER BY f.orden,f.id) FILTER (WHERE f.id IS NOT NULL),'[]') fallas FROM tipos_equipo t LEFT JOIN tipos_falla f ON f.tipo_equipo_id=t.id GROUP BY t.id ORDER BY t.orden,t.id")
+        cur.execute("SELECT t.id,t.nombre,t.orden,t.activo,t.prioridad_base, COALESCE(json_agg(json_build_object('id',f.id,'descripcion',f.descripcion,'es_otro',f.es_otro,'orden',f.orden,'activo',f.activo) ORDER BY f.orden,f.id) FILTER (WHERE f.id IS NOT NULL),'[]') fallas FROM tipos_equipo t LEFT JOIN tipos_falla f ON f.tipo_equipo_id=t.id GROUP BY t.id ORDER BY t.orden,t.id")
         return {"tipos": cur.fetchall()}
 
 @app.post("/admin/catalogo/tipos", status_code=201)
@@ -298,11 +338,7 @@ def editar_tipo_catalogo(tipo_id:int, datos:TipoCatalogo, cred:Optional[HTTPAuth
         cur.execute("SELECT 1 FROM tipos_equipo WHERE lower(trim(nombre))=lower(%s) AND id<>%s",(nombre,tipo_id))
         if cur.fetchone(): raise HTTPException(409,"Ya existe un tipo con ese nombre")
         if datos.activo:
-            cur.execute("SELECT lower(nombre) n FROM tipos_equipo WHERE id=%s",(tipo_id,)); row=cur.fetchone()
-            if not row: raise HTTPException(404,"Tipo no encontrado")
-            if row["n"] not in PRIORIDAD_POR_EQUIPO and row["n"] not in {"monitor","cpu","internet"}: raise HTTPException(409,"No hay regla de prioridad para este tipo")
-            cur.execute("SELECT 1 FROM tipos_falla WHERE tipo_equipo_id=%s AND activo",(tipo_id,))
-            if not cur.fetchone(): raise HTTPException(409,"Agrega una falla activa antes de habilitar el tipo")
+            _validar_tipo_sla(cur,tipo_id)
         cur.execute("UPDATE tipos_equipo SET nombre=%s,orden=%s,activo=%s WHERE id=%s RETURNING id",(nombre,datos.orden,datos.activo,tipo_id))
         if not cur.fetchone(): raise HTTPException(404,"Tipo no encontrado")
         return {"id":tipo_id}
@@ -881,7 +917,7 @@ def crear_ticket(
                     detail="Describe el problema con al menos 10 caracteres y 3 letras.",
                 )
 
-        prioridad, plazo_min = calcular_prioridad(cur, datos.tipo_falla_id, en_clase)
+        sla = calcular_prioridad(cur, datos.tipo_falla_id, en_clase)
         token_seguimiento = secrets.token_urlsafe(16)
 
         cur.execute(
@@ -889,9 +925,9 @@ def crear_ticket(
             INSERT INTO tickets (sede_id, equipo_id, tipo_falla_id, descripcion,
                                  en_clase, contacto_docente, prioridad, token_seguimiento,
                                  plazo_atencion, aula_reportada, piso_reportado, tipo_equipo_id,
-                                 docente_id, clave_idempotencia)
+                                 docente_id, clave_idempotencia, sla_prioridad_base, sla_urgencia, sla_minutos, sla_version)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s,
-                    now() + make_interval(mins => %s), %s, %s, %s, %s, %s)
+                    now() + make_interval(mins => %s), %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id, estado, token_seguimiento, creado_en
             """,
             (
@@ -901,14 +937,15 @@ def crear_ticket(
                 desc_limpia,
                 en_clase,
                 docente["correo"],
-                prioridad,
+                sla["prioridad_resultante"],
                 token_seguimiento,
-                plazo_min,
+                sla["minutos"],
                 aula,
                 piso,
                 falla["tipo_equipo_id"],
                 docente["id"],
                 clave_idem,
+                sla["base"], "en_clase" if en_clase else "fuera_clase", sla["minutos"], sla["version"],
             ),
         )
         ticket = cur.fetchone()
@@ -1060,7 +1097,7 @@ def quien_soy(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
 # Página de soporte (requiere login)
 # ------------------------------------------------------------------
 SQL_TICKETS = """
-SELECT t.id, t.estado, t.prioridad, t.en_clase, t.descripcion,
+SELECT t.id, t.estado, t.prioridad, t.en_clase, t.descripcion, t.sla_minutos,
        t.creado_en, t.atendido_en, t.resuelto_en, t.plazo_atencion,
        te.nombre AS equipo, te.nombre AS tipo_equipo,
        COALESCE(t.aula_reportada, a.nombre) AS ambiente,

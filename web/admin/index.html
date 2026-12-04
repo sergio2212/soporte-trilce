@@ -1158,7 +1158,7 @@ try { if (localStorage.getItem("soporte_tema") === "oscuro") document.documentEl
         </div>
       </section>
 
-      <section id="v-catalogo" class="oculto"><div class="cabecera"><div><h1>Catálogo de activos</h1><p>Tipos y fallas publicados en el formulario docente.</p></div><button id="cat-nuevo" class="btn primario" type="button">+ Nuevo tipo</button></div><p id="cat-error" class="error oculto" role="alert"></p><div id="cat-lista"></div></section>
+      <section id="v-catalogo" class="oculto"><div class="cabecera"><div><h1>Catálogo de activos</h1><p>Tipos y fallas publicados en el formulario docente.</p></div><button id="cat-nuevo" class="btn primario" type="button">+ Nuevo tipo</button></div><p id="cat-error" class="error oculto" role="alert"></p><div class="caja"><h2>Matriz SLA</h2><p>Configura la prioridad resultante y el tiempo de atención en minutos.</p><div id="sla-lista"></div></div><div id="cat-lista"></div></section>
 
       <!-- ===== Mensajes ===== -->
       <section id="v-mensajes" class="oculto">
@@ -1282,7 +1282,6 @@ const ETQ_ROL = { admin: "Administrador", tecnico: "Soporte", tecnico_campo: "T�
 const ETQ_ESTADO = { nuevo: "Pendiente", en_atencion: "En atención", en_camino: "En camino", solucionando: "En camino", resuelto: "Resuelto" };
 const ESTADOS_EN_PROCESO = ["en_atencion", "en_camino", "solucionando"];
 const ETQ_PRIO = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baja" };
-const PLAZO_MIN = { critica: 15, alta: 15, media: 30, baja: 50 };
 const ADMIN = PAGINA === "admin";
 const ROL_PAGINA = ADMIN ? "admin" : "tecnico";
 const MENU = ADMIN ? ["panel", "tickets", "docentes", "sedes", "encuestas", "activos", "catalogo", "reportes", "mensajes", "config"] : ["tickets", "docentes", "encuestas", "mensajes", "config"];
@@ -1546,7 +1545,7 @@ function irA(v) {
   $("miga").textContent = VISTAS[v].titulo;
   try { history.replaceState(null, "", "#/" + v); } catch (_) {}
   window.scrollTo({ top: 0 });
-  if (v === "catalogo") cargarCatalogoTipos();
+  if (v === "catalogo") { cargarCatalogoTipos(); cargarMatrizSLA(); }
   if (v === "sedes") cargarSedes();
   if (v === "docentes") cargarDocentes();
   if (v === "encuestas") cargarEncuestas();
@@ -1755,7 +1754,7 @@ function pintarDialogoTicket() {
   frag.append(cab);
 
   const chips = el("div"); chips.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
-  chips.append(chip(t.prioridad, "Prioridad " + ETQ_PRIO[t.prioridad].toLowerCase() + " · plazo " + (PLAZO_MIN[t.prioridad] || "") + " min"), chip(t.estado, ETQ_ESTADO[t.estado]));
+  chips.append(chip(t.prioridad, "Prioridad " + ETQ_PRIO[t.prioridad].toLowerCase() + (t.sla_minutos ? " · plazo " + t.sla_minutos + " min" : "")), chip(t.estado, ETQ_ESTADO[t.estado]));
   if (ADMIN && t.atendido_tarde) chips.append(chip("tarde", "Atendido tarde"));
   frag.append(chips);
 
@@ -1917,6 +1916,20 @@ function pintarMensajes() {
 // ============================================================
 // ACTIVOS TECNOLÓGICOS
 // ============================================================
+async function cargarMatrizSLA() {
+  const root=$("sla-lista"); root.replaceChildren();
+  try {
+    const r=await api("/admin/sla"); if(!r.ok) throw new Error("No se pudo cargar la matriz SLA");
+    const {matriz}=await r.json();
+    for(const item of matriz){
+      const fila=el("div","catalogo-falla"); const etiqueta=el("span",null,item.prioridad_base+" · "+(item.en_clase?"En clase":"Fuera de clase")); fila.append(etiqueta);
+      const prioridad=document.createElement("select"); prioridad.setAttribute("aria-label","Prioridad resultante "+etiqueta.textContent); prioridad.style.width="auto"; prioridad.append(new Option("Sin configurar","")); for(const v of ["critica","alta","media","baja"]) prioridad.append(new Option(v,v)); prioridad.value=item.prioridad_resultante||"";
+      const minutos=document.createElement("input"); minutos.type="number"; minutos.min="1"; minutos.max="525600"; minutos.value=item.minutos??""; minutos.placeholder="Minutos"; minutos.setAttribute("aria-label","Minutos "+etiqueta.textContent); minutos.style.width="110px";
+      const guardar=el("button","btn chico","Guardar"); guardar.type="button"; guardar.onclick=async()=>{if(!prioridad.value||!minutos.reportValidity()||!minutos.value){toast("Indica prioridad y minutos positivos.");return;}const res=await api("/admin/sla",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({prioridad_base:item.prioridad_base,en_clase:item.en_clase,prioridad_resultante:prioridad.value,minutos:Number(minutos.value)})});if(!res.ok){toast("No se pudo guardar el SLA.");return;}toast("SLA guardado.");cargarMatrizSLA();}; fila.append(prioridad,minutos,guardar);root.append(fila);
+    }
+  } catch(e){root.textContent=e.message;}
+}
+
 async function cargarCatalogoTipos() {
   const box=$("cat-error"); box.classList.add("oculto");
   try { const r=await api("/admin/catalogo/tipos"); if(!r.ok) throw new Error("No se pudo cargar el catálogo."); const d=await r.json(); pintarCatalogoTipos(d.tipos); }
@@ -1929,6 +1942,7 @@ function pintarCatalogoTipos(tipos) {
     const head=el("div","cabecera"); head.append(el("div",null,t.nombre+(t.activo?" · Activo":" · Inactivo")));
     const acciones=el("div","acciones");
     const edit=el("button","btn chico","Editar tipo"); edit.type="button"; edit.onclick=async()=>{const nombre=prompt("Nombre del tipo",t.nombre);if(nombre===null)return;const orden=Number(prompt("Orden",t.orden)||0);const r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre,orden,activo:t.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();}; acciones.append(edit);
+    const prioridad=document.createElement("select"); prioridad.setAttribute("aria-label","Prioridad base de "+t.nombre); prioridad.append(new Option("Sin prioridad", "")); for(const v of ["critica","alta","media","baja"]) prioridad.append(new Option(v.charAt(0).toUpperCase()+v.slice(1),v)); prioridad.value=t.prioridad_base||""; prioridad.style.width="auto"; prioridad.onchange=async()=>{if(!prioridad.value)return;const r=await api(`/admin/catalogo/tipos/${t.id}/prioridad`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({prioridad_base:prioridad.value})});if(!r.ok){toast((await r.json()).detail||"Error");prioridad.value=t.prioridad_base||"";}else cargarCatalogoTipos();}; acciones.append(prioridad);
     const toggle=el("button","btn chico",t.activo?"Desactivar":"Activar");toggle.type="button";toggle.onclick=async()=>{let r;if(t.activo)r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"DELETE"});else r=await api(`/admin/catalogo/tipos/${t.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre:t.nombre,orden:t.orden,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(toggle);
     const add=el("button","btn chico","+ Falla");add.type="button";add.onclick=async()=>{const descripcion=prompt("Descripción de la falla");if(!descripcion)return;const r=await api("/admin/catalogo/fallas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden:Math.max(0,...t.fallas.map(f=>f.orden))+1,activo:false})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};acciones.append(add);head.append(acciones);caja.append(head);
     for(const f of t.fallas){const fila=el("div","catalogo-falla");fila.append(el("span",null,`${f.orden}. ${f.descripcion}${f.es_otro?" · Otro":""}${f.activo?"":" · inactiva"}`));const editF=el("button","btn chico","Editar");editF.type="button";editF.onclick=async()=>{const descripcion=prompt("Descripción",f.descripcion);if(descripcion===null)return;const orden=Number(prompt("Orden",f.orden)||0);const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion,orden,es_otro:f.es_otro,activo:f.activo})});if(!r.ok)return toast((await r.json()).detail||"Error");cargarCatalogoTipos();};fila.append(editF);const b=el("button","btn chico",f.activo?"Desactivar":"Activar");b.type="button";b.onclick=async()=>{if(f.activo){const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"DELETE"});if(!r.ok)return toast("No se pudo desactivar");}else{const r=await api(`/admin/catalogo/fallas/${f.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo_equipo_id:t.id,descripcion:f.descripcion,orden:f.orden,es_otro:f.es_otro,activo:true})});if(!r.ok)return toast((await r.json()).detail||"Error");}cargarCatalogoTipos();};fila.append(b);caja.append(fila);}
